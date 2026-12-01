@@ -1,0 +1,811 @@
+/* ============================================================
+   CREATE / EDIT GRADE PAGE CSS
+   MAXUS CRM - COMPANY REAL ESTATE
+   Matches CreateDesignation Styling Exactly
+============================================================ */
+
+.grade-create-page {
+    width: 100%;
+    max-width: 100%;
+    padding: 4px 0 30px;
+    box-sizing: border-box;
+}
+
+/* Page Header */
+.grade-page-header {
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.grade-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #7188a6;
+}
+
+.grade-breadcrumb-home {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #5e789d;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.grade-breadcrumb-home:hover {
+    background: #edf5ff;
+    color: #1267e8;
+}
+
+.grade-breadcrumb-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #5e789d;
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.grade-breadcrumb-link:hover {
+    color: #1267e8;
+    text-decoration: underline;
+}
+
+.grade-breadcrumb-current {
+    color: #1267e8;
+    font-weight: 600;
+}
+
+.grade-header-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.grade-title-section {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.grade-title-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1267e8 0%, #0d4eb0 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(18, 103, 232, 0.25);
+    flex-shrink: 0;
+}
+
+.grade-title-section h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172b4d;
+    line-height: 1.25;
+}
+
+.grade-title-section p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #627898;
+}
+
+.grade-back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.grade-back-button:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+/* Card */
+.grade-card {
+    background: #ffffff;
+    border: 1px solid #e1e9f4;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 34, 58, 0.04);
+    margin-bottom: 24px;
+    overflow: hidden;
+}
+
+.grade-card-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #edf2f7;
+    background: #fbfdff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.grade-card-header h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.grade-card-header p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.required-mark {
+    color: #dc2626;
+    font-weight: bold;
+}
+
+/* Company Banner */
+.grade-company-banner {
+    margin: 20px 24px 0;
+    padding: 12px 16px;
+    background: #f0f7ff;
+    border: 1px solid #c7e0fe;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #1e40af;
+}
+
+.grade-company-banner strong {
+    color: #1d4ed8;
+}
+
+/* Form Grid */
+.grade-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 24px;
+    padding: 24px;
+}
+
+.grade-form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.grade-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.grade-form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.grade-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.grade-field-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8c9eb5;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+}
+
+.grade-form-input,
+.grade-form-select,
+.grade-form-textarea {
+    width: 100%;
+    padding: 9px 12px 9px 38px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1e293b;
+    background: #ffffff;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.grade-form-input.no-icon,
+.grade-form-textarea {
+    padding-left: 12px;
+}
+
+.grade-form-input:focus,
+.grade-form-select:focus,
+.grade-form-textarea:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.grade-form-input.error,
+.grade-form-select.error,
+.grade-form-textarea.error {
+    border-color: #ef4444;
+}
+
+.grade-form-select {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 32px;
+}
+
+.grade-select-chevron {
+    position: absolute;
+    right: 12px;
+    color: #8c9eb5;
+    pointer-events: none;
+}
+
+.grade-form-error {
+    font-size: 12px;
+    color: #dc2626;
+    margin-top: 5px;
+}
+
+.grade-form-hint {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+/* Status Radio Pills */
+.grade-status-radios {
+    display: flex;
+    gap: 12px;
+}
+
+.grade-status-radio-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+    transition: all 0.15s ease;
+}
+
+.grade-status-radio-option:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.grade-status-radio-option.selected.active {
+    background: #f0fdf4;
+    border-color: #22c55e;
+    color: #15803d;
+    font-weight: 600;
+}
+
+.grade-status-radio-option.selected.inactive {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+/* ============================================================
+   DEPARTMENT-WISE DESIGNATION ASSIGNMENT SECTION
+============================================================ */
+
+.grade-desig-assignment-section {
+    padding: 24px;
+    border-top: 1px solid #edf2f7;
+    background: #fafcff;
+}
+
+.grade-desig-assignment-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.grade-desig-assignment-title h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #172b4d;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.grade-desig-assignment-title p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: #627898;
+}
+
+.grade-selected-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 20px;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Selected designations pill tags bar */
+.grade-selected-chips-bar {
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+}
+
+.grade-selected-chips-bar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.grade-clear-all-btn {
+    border: 0;
+    background: transparent;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0;
+}
+
+.grade-clear-all-btn:hover {
+    text-decoration: underline;
+}
+
+.grade-selected-chips-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.grade-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1e40af;
+}
+
+.grade-chip-remove {
+    border: 0;
+    background: transparent;
+    color: #3b82f6;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: color 0.15s;
+}
+
+.grade-chip-remove:hover {
+    color: #dc2626;
+}
+
+/* Designation Filter Toolbar */
+.grade-desig-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.grade-desig-search-input-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+}
+
+.grade-desig-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px 0 34px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #ffffff;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.grade-desig-search-input:focus {
+    border-color: #1267e8;
+}
+
+.grade-dept-pill-filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.grade-dept-pill-btn {
+    padding: 6px 12px;
+    border: 1px solid #d8e2ee;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.grade-dept-pill-btn:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+}
+
+.grade-dept-pill-btn.active {
+    background: #1267e8;
+    color: #ffffff;
+    border-color: #1267e8;
+    font-weight: 600;
+}
+
+/* Department Groups */
+.grade-dept-group-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.grade-dept-group-header {
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.grade-dept-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.grade-dept-badge {
+    padding: 2px 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    font-family: monospace;
+}
+
+.grade-dept-select-all-btn {
+    border: 0;
+    background: transparent;
+    color: #1267e8;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0;
+}
+
+.grade-dept-select-all-btn:hover {
+    text-decoration: underline;
+}
+
+/* Designations Cards Grid within Department */
+.grade-desig-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    padding: 16px;
+}
+
+.grade-desig-item-card {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.grade-desig-item-card:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+}
+
+.grade-desig-item-card.selected {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 1px #3b82f6;
+}
+
+.grade-desig-checkbox-custom {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.grade-desig-item-card.selected .grade-desig-checkbox-custom {
+    background: #1267e8;
+    border-color: #1267e8;
+    color: #ffffff;
+}
+
+.grade-desig-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.grade-desig-item-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.grade-desig-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.grade-desig-code-tag {
+    font-size: 11px;
+    color: #64748b;
+    font-family: monospace;
+}
+
+/* Form Actions Footer */
+.grade-form-actions {
+    padding: 18px 24px;
+    border-top: 1px solid #edf2f7;
+    background: #fbfdff;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.grade-btn-secondary {
+    padding: 9px 18px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.grade-btn-secondary:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.grade-btn-primary {
+    padding: 9px 22px;
+    border: 0;
+    border-radius: 8px;
+    background: #1267e8;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 6px rgba(18, 103, 232, 0.25);
+    transition: all 0.15s;
+}
+
+.grade-btn-primary:hover:not(:disabled) {
+    background: #0d4eb0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(18, 103, 232, 0.35);
+}
+
+.grade-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Loading Card */
+.grade-loading-card {
+    padding: 60px 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+@media (max-width: 768px) {
+    .grade-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   GRADE FORM — ADDITIONAL STYLES (auto-code, dept filter, etc.)
+============================================================ */
+
+/* Disabled input wrapper (Grade Code) */
+.grade-input-disabled {
+    position: relative;
+    background: #f1f5f9;
+    border-radius: 8px;
+    opacity: 0.85;
+    cursor: not-allowed;
+}
+
+.grade-input-disabled .grade-form-input {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+    pointer-events: none;
+    padding-right: 36px;
+}
+
+/* Right-side icon inside input (lock icon) */
+.grade-field-icon-right {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* Select error state */
+.grade-form-select.error {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.12);
+}
+
+/* No-department placeholder panel */
+.grade-desig-no-dept {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    color: #64748b;
+    text-align: center;
+    margin-top: 4px;
+}
+
+/* Flat designation grid (single department view) */
+.grade-desig-flat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+}
+
+/* Error banner for designation section */
+.grade-desig-error-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+}
+
+.grade-desig-error-banner .grade-form-error {
+    font-size: 13px;
+    color: #dc2626;
+}
+
+/* Adjust filter bar when Select All button is there */
+.grade-desig-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.grade-dept-select-all-btn {
+    white-space: nowrap;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1.5px solid #1267e8;
+    background: #fff;
+    color: #1267e8;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.grade-dept-select-all-btn:hover {
+    background: #1267e8;
+    color: #fff;
+}

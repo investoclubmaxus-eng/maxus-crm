@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>{{ $subject ?? 'Maxus CRM' }}</title>
+    <title>{{ $subject ?? 'Maxus' }}</title>
 
     <style>
         body {
@@ -20,6 +20,8 @@
                 Helvetica,
                 sans-serif;
             color: #334155;
+            font-size: 15px;
+            line-height: 1.6;
         }
 
         table {
@@ -29,12 +31,12 @@
         .email-wrapper {
             width: 100%;
             background: #f3f6fb;
-            padding: 40px 20px;
+            padding: 32px 16px;
         }
 
         .email-container {
             width: 100%;
-            max-width: 700px;
+            max-width: 640px;
             margin: 0 auto;
             background: #ffffff;
             border-radius: 14px;
@@ -47,22 +49,22 @@
 
         .email-header {
             background: #102f5f;
-            padding: 35px 30px;
+            padding: 30px 28px;
             text-align: center;
         }
 
         .email-logo {
             color: #ffffff;
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 800;
-            letter-spacing: 8px;
+            letter-spacing: 6px;
             line-height: 1.2;
         }
 
         .email-tagline {
             margin-top: 10px;
             color: #dbeafe;
-            font-size: 14px;
+            font-size: 13px;
             line-height: 1.5;
         }
 
@@ -71,7 +73,7 @@
         ========================== */
 
         .email-information {
-            padding: 24px 36px;
+            padding: 20px 28px;
             border-bottom: 1px solid #e5e7eb;
         }
 
@@ -82,14 +84,14 @@
         .information-label {
             width: 100px;
             color: #94a3b8;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             vertical-align: top;
         }
 
         .information-value {
             color: #163b70;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 700;
         }
 
@@ -98,20 +100,64 @@
         ========================== */
 
         .email-content {
-            padding: 40px 36px;
+            padding: 32px 28px;
         }
 
         .email-content p {
-            margin: 0 0 22px 0;
+            margin: 0 0 16px 0;
             color: #526b8d;
-            font-size: 16px;
-            line-height: 1.8;
+            font-size: 15px;
+            line-height: 1.65;
         }
 
         .email-content h1,
         .email-content h2,
         .email-content h3 {
             color: #163b70;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .email-content h1 {
+            margin: 0 0 16px;
+            font-size: 22px;
+        }
+
+        .email-content h2 {
+            margin: 24px 0 12px;
+            font-size: 19px;
+        }
+
+        .email-content h3 {
+            margin: 20px 0 10px;
+            font-size: 16px;
+        }
+
+        .interview-detail-table {
+            margin-bottom: 12px;
+        }
+
+        .interview-detail-table tr:not(:last-child) td {
+            border-bottom: 1px solid #e8edf5;
+        }
+
+        .interview-detail-label {
+            width: 38%;
+            padding: 11px 12px 11px 0;
+            color: #71839d;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-align: top;
+        }
+
+        .interview-detail-value {
+            padding: 11px 0;
+            color: #163b70;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.55;
+            vertical-align: top;
+            overflow-wrap: anywhere;
         }
 
         /* =========================
@@ -129,7 +175,7 @@
             color: #ffffff !important;
             text-decoration: none;
             border-radius: 9px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 700;
         }
 
@@ -139,7 +185,7 @@
 
         .email-footer {
             background: #f8fafc;
-            padding: 28px 20px;
+            padding: 24px 18px;
             text-align: center;
             border-top: 1px solid #e5e7eb;
         }
@@ -174,20 +220,31 @@
             }
 
             .email-logo {
-                font-size: 26px;
-                letter-spacing: 6px;
+                font-size: 24px;
+                letter-spacing: 5px;
             }
 
             .email-information {
-                padding: 20px;
+                padding: 18px;
             }
 
             .email-content {
-                padding: 28px 20px;
+                padding: 24px 18px;
             }
 
             .email-content p {
-                font-size: 15px;
+                font-size: 14px;
+            }
+
+            .interview-detail-label,
+            .interview-detail-value {
+                font-size: 13px;
+                line-height: 1.5;
+            }
+
+            .interview-detail-label {
+                width: 42%;
+                padding-right: 8px;
             }
 
             .information-label {
@@ -198,6 +255,14 @@
                 width: 100%;
                 box-sizing: border-box;
                 text-align: center;
+            }
+
+            .email-content h1 {
+                font-size: 20px;
+            }
+
+            .email-content h2 {
+                font-size: 18px;
             }
         }
     </style>
@@ -235,7 +300,7 @@
                         </div>
 
                         <div class="email-tagline">
-                            CRM&nbsp;&nbsp;|&nbsp;&nbsp;
+                           &nbsp;&nbsp;
                             Powering Performance. Managing Growth.
                         </div>
 
@@ -267,7 +332,7 @@
                                 <td
                                     class="information-value"
                                 >
-                                    {{ $fromName ?? 'Maxus CRM Team' }}
+                                    {{ $fromName ?? 'Maxus Team' }}
                                 </td>
                             </tr>
 
@@ -281,7 +346,7 @@
                                 <td
                                     class="information-value"
                                 >
-                                    {{ $subject ?? 'Maxus CRM Notification' }}
+                                    {{ $subject ?? 'Maxus Notification' }}
                                 </td>
                             </tr>
 
@@ -312,7 +377,7 @@
                     <td class="email-footer">
 
                         <span class="footer-title">
-                            MAXUS CRM
+                            MAXUS
                         </span>
 
                         <span class="footer-text">

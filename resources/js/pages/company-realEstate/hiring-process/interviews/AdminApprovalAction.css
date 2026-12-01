@@ -1,0 +1,177 @@
+/* ============================================================
+   ADMIN APPROVAL ACTION CONFIRMATION PAGE
+   MAXUS CRM - HIRING PROCESS
+   RESPONSIVE: LAPTOP, TABLET, MOBILE
+============================================================ */
+
+.admin-action-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.admin-action-card {
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+    max-width: 520px;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.admin-action-header {
+    padding: 30px 28px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.admin-action-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+}
+
+.admin-action-icon.approved {
+    background: #ecfdf5;
+    color: #10b981;
+    border: 3px solid #a7f3d0;
+}
+
+.admin-action-icon.rejected {
+    background: #fef2f2;
+    color: #ef4444;
+    border: 3px solid #fecaca;
+}
+
+.admin-action-icon.loading {
+    background: #eef2ff;
+    color: #6366f1;
+    border: 3px solid #c7d2fe;
+}
+
+.admin-action-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 8px;
+}
+
+.admin-action-sub {
+    font-size: 13.5px;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.admin-action-body {
+    padding: 12px 28px 28px;
+}
+
+.btn-crm-dashboard {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    background: #4f46e5;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    transition: background 0.15s ease;
+}
+
+.btn-crm-dashboard:hover {
+    background: #4338ca;
+}
+
+.approval-remarks-label {
+    display: block;
+    margin: 0 0 7px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.approval-remarks-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.approval-remarks-form {
+    display: grid;
+    gap: 10px;
+}
+
+.approval-remarks-form .approval-actions {
+    margin-top: 6px;
+}
+
+.approval-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.approval-actions button {
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.approval-cancel-button {
+    background: #64748b;
+}
+
+.approval-accept-button {
+    background: #15803d;
+}
+
+.approval-reject-button {
+    background: #b91c1c;
+}
+
+.approval-error {
+    color: #b91c1c;
+    font-size: 13px;
+}
+
+@media (max-width: 480px) {
+    .admin-action-card {
+        border-radius: 14px;
+    }
+    .admin-action-header {
+        padding: 28px 20px 18px;
+    }
+    .admin-action-body {
+        padding: 8px 20px 20px;
+    }
+
+    .approval-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CompanyRealEstate\CandidateOnboardingDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'app');
@@ -10,6 +11,23 @@ Route::view('/profile', 'app');
 Route::view('/profile/projects', 'app');
 Route::view('/system-settings/{setting?}', 'app')->where('setting', 'general|date-time|email-smtp|file-storage|maintenance|security|email-drafts');
 Route::view('/reset-password', 'app');
+Route::view('/hiring-approval/action', 'app');
+
+Route::get(
+    '/candidate-onboarding/{company}/{approval}/{token}',
+    [CandidateOnboardingDocumentController::class, 'show']
+)->middleware('signed')
+    ->whereNumber(['company', 'approval'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-onboarding.show');
+
+Route::post(
+    '/candidate-onboarding/{company}/{approval}/{token}',
+    [CandidateOnboardingDocumentController::class, 'store']
+)->middleware(['signed', 'throttle:10,1'])
+    ->whereNumber(['company', 'approval'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-onboarding.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -40,6 +58,63 @@ Route::view('/administrators/{admin}/edit', 'app')->whereNumber('admin');
 
 Route::view('/company', 'app');
 Route::view('/company/{any}', 'app')->where('any', '.*');
+
+/*
+|--------------------------------------------------------------------------
+| Resumes & Documents Direct Fallback Route
+|--------------------------------------------------------------------------
+| Streams candidate resume / document PDF and auto-syncs from companion create-job-portal
+| if the file is not yet copied to maxus-crm local storage.
+*/
+Route::get('/storage/resumes/{filename}', function (string $filename) {
+    $cleanFilename = basename($filename);
+    $localPath = storage_path('app/public/resumes/'.$cleanFilename);
+
+    if (file_exists($localPath)) {
+        return response()->file($localPath, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$cleanFilename.'"',
+        ]);
+    }
+
+    // Companion portal check
+    $portalPath = 'C:/xampp/htdocs/create-job-portal/storage/app/public/resumes/'.$cleanFilename;
+    if (file_exists($portalPath)) {
+        if (! is_dir(storage_path('app/public/resumes'))) {
+            @mkdir(storage_path('app/public/resumes'), 0777, true);
+        }
+        @copy($portalPath, $localPath);
+
+        return response()->file($localPath, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$cleanFilename.'"',
+        ]);
+    }
+
+    abort(404, 'Resume file not found.');
+})->where('filename', '[A-Za-z0-9_\-\.]+');
+
+Route::get('/storage/documents/{filename}', function (string $filename) {
+    $cleanFilename = basename($filename);
+    $localPath = storage_path('app/public/documents/'.$cleanFilename);
+
+    if (file_exists($localPath)) {
+        return response()->file($localPath);
+    }
+
+    // Companion portal check
+    $portalPath = 'C:/xampp/htdocs/create-job-portal/storage/app/public/documents/'.$cleanFilename;
+    if (file_exists($portalPath)) {
+        if (! is_dir(storage_path('app/public/documents'))) {
+            @mkdir(storage_path('app/public/documents'), 0777, true);
+        }
+        @copy($portalPath, $localPath);
+
+        return response()->file($localPath);
+    }
+
+    abort(404, 'Document file not found.');
+})->where('filename', '[A-Za-z0-9_\-\.]+');
 
 /*
 |--------------------------------------------------------------------------

@@ -1,0 +1,543 @@
+/* ============================================================
+   CREATE / EDIT APPLICATION FORM
+   MAXUS CRM - HIRING PROCESS
+============================================================ */
+
+.application-form-page {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0 0 40px;
+}
+
+/* Header */
+.application-form-header {
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.application-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.application-breadcrumb-home {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.application-breadcrumb-home:hover {
+    color: #1267e8;
+    background: #edf5ff;
+}
+
+.application-breadcrumb-link {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #5e789d;
+    cursor: pointer;
+    font-size: 12px;
+    transition: color 0.15s ease;
+}
+
+.application-breadcrumb-link:hover {
+    color: #1267e8;
+}
+
+.application-breadcrumb-current {
+    color: #1267e8;
+    font-weight: 600;
+}
+
+.application-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.application-title-section {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.application-title-icon {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #1267e8;
+    border: 1px solid #dbeafe;
+}
+
+.application-title-section h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+}
+
+.application-title-section p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.application-back-button {
+    height: 40px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.application-back-button:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e40af;
+}
+
+/* Card */
+.application-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 28px 32px 32px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* Section */
+.application-section {
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.application-section:last-of-type {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.application-section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.application-section-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1267e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.application-section-icon.role-icon {
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+.application-section-icon.pipeline-icon {
+    background: #faf5ff;
+    color: #9333ea;
+}
+
+.application-section-title-wrap h2 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.application-section-title-wrap p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+/* Form Grid */
+.application-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 20px;
+}
+
+.application-form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.application-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.application-form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.required-mark {
+    color: #ef4444;
+}
+
+.application-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.application-input-wrapper .field-icon {
+    position: absolute;
+    left: 12px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.application-input-wrapper input {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px 0 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+}
+
+.application-input-wrapper input:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.application-input-wrapper.is-disabled input {
+    background: #f8fafc;
+    color: #64748b;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+}
+
+.application-input-wrapper.has-error input {
+    border-color: #ef4444;
+    background: #fffcfc;
+}
+
+.application-input-wrapper.has-error input:focus {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+.auto-badge {
+    position: absolute;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.application-select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.application-select-wrapper .select-icon {
+    position: absolute;
+    left: 12px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.application-select-wrapper select {
+    width: 100%;
+    height: 42px;
+    padding: 0 34px 0 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+    box-sizing: border-box;
+    appearance: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.application-select-wrapper select:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.select-chevron {
+    position: absolute;
+    right: 12px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+/* File Dropzone */
+.application-file-dropzone {
+    border: 2px dashed #bfdbfe;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    background: #f8fbff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.application-file-dropzone:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+.application-file-dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.dropzone-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dropzone-text strong {
+    font-size: 13.5px;
+    color: #1e40af;
+}
+
+.dropzone-text span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Textarea */
+.application-textarea-wrapper textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: #0f172a;
+    outline: none;
+    box-sizing: border-box;
+    resize: vertical;
+    transition: all 0.15s ease;
+}
+
+.application-textarea-wrapper textarea:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.field-error {
+    color: #ef4444;
+    font-size: 11.5px;
+    margin-top: 4px;
+}
+
+.field-help {
+    color: #64748b;
+    font-size: 11.5px;
+    margin-top: 4px;
+}
+
+/* Actions */
+.application-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.application-cancel-button {
+    height: 42px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.application-cancel-button:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.application-submit-button {
+    height: 42px;
+    padding: 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #1267e8;
+    border-radius: 8px;
+    background: #1267e8;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(18, 103, 232, 0.22);
+    transition: all 0.15s ease;
+}
+
+.application-submit-button:hover:not(:disabled) {
+    background: #0d54c2;
+    border-color: #0d54c2;
+}
+
+.application-submit-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.application-form-loading {
+    padding: 80px 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+/* Responsiveness */
+@media (max-width: 768px) {
+    .application-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .application-card {
+        padding: 20px 18px;
+    }
+
+    .application-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .application-back-button {
+        width: 100%;
+    }
+
+    .application-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .application-cancel-button,
+    .application-submit-button {
+        width: 100%;
+    }
+}
+
+
+.application-resume-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.application-resume-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.application-resume-button.download {
+    color: #fff;
+    background: #2563eb;
+}
+
+.application-resume-button.view {
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+}
+
+.application-resume-button:hover {
+    opacity: 0.85;
+}
+
+.application-resume-actions .application-input-wrapper {
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .application-resume-button {
+        width: 100%;
+    }
+}
+

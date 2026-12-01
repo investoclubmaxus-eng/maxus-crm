@@ -1,0 +1,334 @@
+.interview-date-time-grid {
+    --date-time-primary: #282b80;
+    --date-time-primary-hover: #20236d;
+    --date-time-primary-light: #eeeeff;
+    --date-time-primary-border: #d3d4f1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.interview-date-time-group {
+    min-width: 0;
+}
+
+.interview-date-time-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.interview-date-time-field {
+    position: relative;
+}
+
+.interview-date-time-trigger {
+    display: flex;
+    width: 100%;
+    height: 40px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.interview-date-time-trigger svg {
+    flex: 0 0 auto;
+    color: var(--date-time-primary);
+}
+
+.interview-date-time-trigger span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.interview-date-time-trigger:hover,
+.interview-date-time-trigger.active {
+    border-color: var(--date-time-primary);
+    box-shadow: 0 0 0 2px rgba(40, 43, 128, 0.1);
+}
+
+.interview-date-time-calendar-popover,
+.interview-date-time-time-popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10000;
+    box-sizing: border-box;
+    width: min(264px, calc(100vw - 32px));
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+}
+
+.interview-date-time-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.interview-date-time-calendar-header strong {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.interview-date-time-calendar-header button {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--date-time-primary);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.interview-date-time-calendar-header button:hover {
+    background: var(--date-time-primary-light);
+}
+
+.interview-date-time-weekdays,
+.interview-date-time-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.interview-date-time-weekdays {
+    margin-bottom: 5px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.interview-date-time-calendar-grid button {
+    display: grid;
+    min-width: 0;
+    aspect-ratio: 1;
+    place-items: center;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #334155;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.interview-date-time-calendar-grid button:hover:not(:disabled) {
+    background: var(--date-time-primary-light);
+    color: var(--date-time-primary);
+}
+
+.interview-date-time-calendar-grid button.selected {
+    background: var(--date-time-primary);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.interview-date-time-calendar-grid button:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.interview-date-time-time-heading {
+    margin-bottom: 9px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-align: center;
+}
+
+.interview-date-time-time-selection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.interview-date-time-digital {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.interview-date-time-digital > button {
+    min-width: 0;
+    height: 43px;
+    flex: 1;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #334155;
+    font-size: 24px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.interview-date-time-digital > button.active {
+    background: var(--date-time-primary-light);
+    color: var(--date-time-primary);
+}
+
+.interview-date-time-digital > span {
+    color: #64748b;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.interview-date-time-periods {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+.interview-date-time-periods button {
+    height: 21px;
+    border: 0;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.interview-date-time-periods button + button {
+    border-top: 1px solid #e2e8f0;
+}
+
+.interview-date-time-periods button.active {
+    border-color: var(--date-time-primary);
+    background: var(--date-time-primary);
+    color: #ffffff;
+}
+
+.interview-date-time-periods button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.interview-date-time-clock {
+    position: relative;
+    width: min(190px, 100%);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #f3f6fb;
+}
+
+.interview-date-time-clock > button {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.interview-date-time-clock > button.selected {
+    background: var(--date-time-primary);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.interview-date-time-clock > button:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.interview-date-time-clock-hand {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 1px);
+    z-index: 1;
+    width: 2px;
+    height: 39%;
+    transform-origin: bottom center;
+    border-radius: 2px;
+    background: var(--date-time-primary);
+}
+
+.interview-date-time-clock-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    width: 8px;
+    height: 8px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--date-time-primary);
+}
+
+.interview-date-time-range-hint {
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 9px;
+    text-align: center;
+}
+
+.interview-date-time-time-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-top: 9px;
+}
+
+.interview-date-time-time-actions button {
+    padding: 5px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.interview-date-time-time-actions .interview-date-time-confirm {
+    border-color: var(--date-time-primary);
+    background: var(--date-time-primary);
+    color: #ffffff;
+}
+
+.interview-date-time-time-actions .interview-date-time-confirm:hover {
+    border-color: var(--date-time-primary-hover);
+    background: var(--date-time-primary-hover);
+}
+
+@media (max-width: 480px) {
+    .interview-date-time-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,310 @@
+.technical-evaluation-page {
+    min-height: 100vh;
+    padding: 40px 20px;
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.technical-evaluation-panel {
+    width: min(100%, 900px);
+    margin: 0 auto;
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+}
+
+.technical-evaluation-header {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.technical-evaluation-eyebrow {
+    color: #4f46e5;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.technical-evaluation-header h1 {
+    margin: 6px 0;
+    font-size: 26px;
+    font-weight: 750;
+}
+
+.technical-evaluation-header p {
+    margin: 8px 0 0;
+    color: #64748b;
+}
+
+.technical-question-list {
+    display: grid;
+    gap: 16px;
+}
+
+.technical-question-card {
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.technical-question-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    align-items: start;
+    margin-bottom: 14px;
+}
+
+.technical-question-heading > span {
+    grid-column: 1 / -1;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.technical-question-heading > strong {
+    line-height: 1.5;
+}
+
+.technical-rating-options {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.technical-rating-control {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.technical-rating-options.invalid {
+    border-radius: 4px;
+    outline: 1px solid #dc2626;
+    outline-offset: 3px;
+}
+
+.technical-rating-options button {
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 30px;
+    line-height: 1.2;
+}
+
+.technical-rating-options button.selected {
+    color: #f59e0b;
+}
+
+.technical-rating-options button:hover:not(:disabled) {
+    color: #d97706;
+}
+
+.technical-rating-options button:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}
+
+.technical-rating-options button:disabled {
+    cursor: not-allowed;
+}
+
+.technical-rating-description {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.technical-rating-description.rating-1 {
+    color: #64748b;
+}
+
+.technical-rating-description.rating-2 {
+    color: #2563eb;
+}
+
+.technical-rating-description.rating-3 {
+    color: #15803d;
+}
+
+.technical-question-card label {
+    display: block;
+    margin-bottom: 6px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.technical-required-mark {
+    color: #dc2626;
+}
+
+.technical-question-card textarea {
+    width: 100%;
+    min-height: 72px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    color: #0f172a;
+    font: inherit;
+    resize: vertical;
+}
+
+.technical-question-card textarea:focus {
+    border-color: #6366f1;
+    outline: 3px solid rgba(99, 102, 241, 0.14);
+}
+
+.technical-question-card textarea.invalid {
+    border-color: #dc2626;
+}
+
+.technical-question-card textarea:disabled {
+    background: #f8fafc;
+}
+
+.technical-field-error {
+    display: block;
+    margin-top: 5px;
+    color: #b91c1c;
+    font-size: 12px;
+}
+
+.technical-score-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px solid;
+    border-radius: 10px;
+}
+
+.technical-score-summary strong {
+    margin-left: auto;
+    font-size: 19px;
+}
+
+.technical-score-summary.pass {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.technical-score-summary.fail {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.technical-score-summary.on_hold {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.technical-score-result {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.technical-submit-button {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.technical-submit-button:disabled {
+    background: #a5b4fc;
+    cursor: not-allowed;
+}
+
+.technical-evaluation-error,
+.technical-evaluation-notice {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.technical-evaluation-error {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.technical-evaluation-notice {
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+@media (max-width: 768px) {
+    .technical-evaluation-page {
+        padding: 24px 16px;
+    }
+
+    .technical-evaluation-panel {
+        padding: 22px;
+    }
+
+    .technical-question-heading {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .technical-rating-control {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .technical-evaluation-page {
+        padding: 16px 10px;
+    }
+
+    .technical-evaluation-panel {
+        padding: 18px 14px;
+        border-radius: 12px;
+    }
+
+    .technical-rating-options {
+        grid-column: 1;
+    }
+
+    .technical-score-summary {
+        flex-wrap: wrap;
+    }
+
+    .technical-score-summary strong {
+        margin-left: auto;
+    }
+
+    .technical-evaluation-header h1 {
+        font-size: 22px;
+    }
+
+    .technical-question-card {
+        padding: 14px;
+    }
+}
