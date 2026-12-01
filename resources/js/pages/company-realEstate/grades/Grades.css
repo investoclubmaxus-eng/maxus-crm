@@ -1,0 +1,623 @@
+/* ============================================================
+   GRADES MODULE CSS - MAXUS CRM
+   COMPANY REAL ESTATE / TENANT
+   Matches Designations Design System Exactly
+============================================================ */
+
+.grades-page {
+    width: 100%;
+    max-width: 100%;
+    padding: 4px 0 30px;
+    box-sizing: border-box;
+}
+
+/* Page Header */
+.grades-page-header {
+    width: 100%;
+    margin-bottom: 22px;
+}
+
+.grades-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 13px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #7188a6;
+}
+
+.grades-breadcrumb-home {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #5e789d;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.grades-breadcrumb-home:hover {
+    background: #edf5ff;
+    color: #1267e8;
+}
+
+.grades-breadcrumb-current {
+    color: #1267e8;
+    font-weight: 600;
+}
+
+.grades-header-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.grades-title-section {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.grades-title-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1267e8 0%, #0d4eb0 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(18, 103, 232, 0.25);
+    flex-shrink: 0;
+}
+
+.grades-title-section h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172b4d;
+    line-height: 1.25;
+}
+
+.grades-title-section p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #627898;
+}
+
+.grades-add-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    background: #1267e8;
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    box-shadow: 0 2px 6px rgba(18, 103, 232, 0.25);
+}
+
+.grades-add-button:hover {
+    background: #0d4eb0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(18, 103, 232, 0.35);
+}
+
+/* Stats Cards */
+.grades-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.grades-stat-card {
+    background: #ffffff;
+    border: 1px solid #e1e9f4;
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 1px 3px rgba(15, 34, 58, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.grades-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 34, 58, 0.08);
+}
+
+.grades-stat-icon-wrapper {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.grades-stat-icon-wrapper.primary {
+    background: #edf5ff;
+    color: #1267e8;
+}
+
+.grades-stat-icon-wrapper.success {
+    background: #e9fbf0;
+    color: #10b981;
+}
+
+.grades-stat-icon-wrapper.warning {
+    background: #fef7ea;
+    color: #f59e0b;
+}
+
+.grades-stat-icon-wrapper.purple {
+    background: #f3e8ff;
+    color: #9333ea;
+}
+
+.grades-stat-info {
+    min-width: 0;
+}
+
+.grades-stat-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #6a7d9b;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.grades-stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #172b4d;
+    line-height: 1.2;
+}
+
+/* Main Card */
+.grades-card {
+    background: #ffffff;
+    border: 1px solid #e1e9f4;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 34, 58, 0.04);
+    overflow: hidden;
+}
+
+/* Toolbar */
+.grades-toolbar {
+    padding: 16px 20px;
+    border-bottom: 1px solid #edf2f7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: #fbfdff;
+}
+
+.grades-search-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    max-width: 380px;
+}
+
+.grades-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8c9eb5;
+    pointer-events: none;
+}
+
+.grades-search-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px 0 38px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #ffffff;
+    color: #172b4d;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.grades-search-input:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.grades-filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.grades-filter-select-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.grades-filter-select {
+    height: 38px;
+    padding: 0 32px 0 12px;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #2c3e50;
+    background: #ffffff;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.grades-filter-select:focus {
+    border-color: #1267e8;
+    box-shadow: 0 0 0 3px rgba(18, 103, 232, 0.12);
+}
+
+.grades-filter-select-chevron {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #8c9eb5;
+}
+
+.grades-reset-btn {
+    height: 38px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    border: 1px solid #d8e2ee;
+    border-radius: 8px;
+    color: #4b6282;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.grades-reset-btn:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+/* Table Container */
+.grades-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.grades-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.grades-table th {
+    padding: 12px 18px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+
+.grades-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #edf2f7;
+    font-size: 13px;
+    color: #334155;
+    vertical-align: middle;
+}
+
+.grades-table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.grades-table tbody tr:hover {
+    background-color: #f9fbfe;
+}
+
+/* Code Badge */
+.grade-code-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    font-family: monospace;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+/* Grade Name cell */
+.grade-name-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.grade-primary-name {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.grade-slug-text {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 1px;
+}
+
+/* Assigned Designations Pills */
+.grade-designations-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 380px;
+}
+
+.grade-desig-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.grade-desig-chip.more {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+    font-weight: 600;
+}
+
+.grade-no-desigs {
+    color: #94a3b8;
+    font-size: 12px;
+    font-style: italic;
+}
+
+/* Status Pill */
+.grade-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 0;
+    outline: none;
+    transition: opacity 0.2s, transform 0.15s;
+}
+
+.grade-status-badge:hover {
+    opacity: 0.85;
+    transform: scale(1.03);
+}
+
+.grade-status-badge.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.grade-status-badge.inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Actions Menu */
+.grade-actions-cell {
+    position: relative;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.grade-action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    margin-left: 5px;
+}
+
+.grade-action-btn:hover {
+    background: #f8fafc;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.grade-action-btn.active {
+    background: #1267e8;
+    color: #ffffff;
+    border-color: #1267e8;
+}
+
+/* Floating Action Dropdown Menu */
+.grades-action-menu {
+    position: fixed;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+    z-index: 9999;
+    min-width: 175px;
+    padding: 6px 0;
+}
+
+.grades-action-menu-item {
+    width: 100%;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    color: #334155;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.grades-action-menu-item:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.grades-action-menu-item.danger {
+    color: #dc2626;
+}
+
+.grades-action-menu-item.danger:hover {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* Pagination */
+.grades-pagination-bar {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #edf2f7;
+    background: #fbfdff;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.grades-pagination-info {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.grades-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.grades-page-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid #d8e2ee;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.grades-page-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+.grades-page-btn.active {
+    background: #1267e8;
+    color: #ffffff;
+    border-color: #1267e8;
+    font-weight: 600;
+}
+
+.grades-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Empty / Loading States */
+.grades-loading-state,
+.grades-empty-state {
+    padding: 50px 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+.grades-empty-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #edf5ff;
+    color: #1267e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.grades-empty-state h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.grades-empty-state p {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.grades-spinner {
+    animation: spin 1s linear infinite;
+}

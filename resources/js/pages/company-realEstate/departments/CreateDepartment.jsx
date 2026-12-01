@@ -26,6 +26,10 @@ const INITIAL_FORM = {
     description: "",
     industry: "",
     company_id: "",
+    loi_onboarding_instructions: "",
+    loi_document_checklist_text: "",
+    loi_submission_deadline_days: "7",
+    loi_hr_contact_email: "",
 };
 
 export default function CreateDepartment({
@@ -118,6 +122,14 @@ export default function CreateDepartment({
                             status: dept.status || "active",
                             industry: dept.industry || activeCompany?.industry || "",
                             description: dept.description || "",
+                            loi_onboarding_instructions: dept.loi_onboarding_instructions || "",
+                            loi_document_checklist_text: Array.isArray(dept.loi_document_checklist)
+                                ? dept.loi_document_checklist.join(", ")
+                                : "",
+                            loi_submission_deadline_days: dept.loi_submission_deadline_days
+                                ? String(dept.loi_submission_deadline_days)
+                                : "7",
+                            loi_hr_contact_email: dept.loi_hr_contact_email || "",
                         });
                     }
                 } catch (error) {
@@ -237,6 +249,11 @@ export default function CreateDepartment({
             const industryToStore =
                 activeCompany?.industry || form.industry || null;
 
+            const checklistArray = (form.loi_document_checklist_text || "")
+                .split(/[\n,]+/)
+                .map((item) => item.trim())
+                .filter(Boolean);
+
             const payload = {
                 company_id: companyIdToStore,
                 industry: industryToStore,
@@ -245,6 +262,16 @@ export default function CreateDepartment({
                 slug: form.slug || slugify(form.name),
                 status: form.status,
                 description: form.description ? form.description.trim() : null,
+                loi_onboarding_instructions: form.loi_onboarding_instructions
+                    ? form.loi_onboarding_instructions.trim()
+                    : null,
+                loi_document_checklist: checklistArray.length > 0 ? checklistArray : null,
+                loi_submission_deadline_days: form.loi_submission_deadline_days
+                    ? Number(form.loi_submission_deadline_days)
+                    : null,
+                loi_hr_contact_email: form.loi_hr_contact_email
+                    ? form.loi_hr_contact_email.trim()
+                    : null,
             };
 
             const headers = getCompanyHeaders();
@@ -673,6 +700,74 @@ export default function CreateDepartment({
                             <small className="department-error-text">
                                 {errors.description}
                             </small>
+                        )}
+                    </div>
+
+                    {/* Row 4: Department-Specific LOI & Onboarding Settings */}
+                    <div className="department-form-group department-form-group--full" style={{ marginTop: 8, paddingTop: 14, borderTop: "1px dashed #e2e8f0" }}>
+                        <label htmlFor="dept-loi-instructions">LOI &amp; Onboarding Instructions (Department-Specific)</label>
+                        <div className={`department-textarea-wrapper ${errors.loi_onboarding_instructions ? "has-error" : ""}`}>
+                            <span className="department-field-icon">
+                                <FileText size={17} />
+                            </span>
+                            <textarea
+                                id="dept-loi-instructions"
+                                name="loi_onboarding_instructions"
+                                value={form.loi_onboarding_instructions}
+                                onChange={(e) => setForm((prev) => ({ ...prev, loi_onboarding_instructions: e.target.value }))}
+                                placeholder="e.g., Technical onboarding: laptop & access provisioning; Sales onboarding: territory & target briefing..."
+                                maxLength={5000}
+                                rows={3}
+                            />
+                        </div>
+                        {errors.loi_onboarding_instructions && (
+                            <small className="department-error-text">{errors.loi_onboarding_instructions}</small>
+                        )}
+                    </div>
+
+                    <div className="department-form-row">
+                        <div className="department-form-group">
+                            <label htmlFor="dept-loi-checklist">Required Onboarding Documents (comma-separated)</label>
+                            <div className={`department-input-wrapper ${errors.loi_document_checklist ? "has-error" : ""}`}>
+                                <input
+                                    id="dept-loi-checklist"
+                                    type="text"
+                                    value={form.loi_document_checklist_text}
+                                    onChange={(e) => setForm((prev) => ({ ...prev, loi_document_checklist_text: e.target.value }))}
+                                    placeholder="Aadhaar Card, PAN Card, Bank Statement / Bank Proof"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="department-form-group">
+                            <label htmlFor="dept-loi-deadline">Document Submission Deadline (Days)</label>
+                            <div className={`department-input-wrapper ${errors.loi_submission_deadline_days ? "has-error" : ""}`}>
+                                <input
+                                    id="dept-loi-deadline"
+                                    type="number"
+                                    min="1"
+                                    max="90"
+                                    value={form.loi_submission_deadline_days}
+                                    onChange={(e) => setForm((prev) => ({ ...prev, loi_submission_deadline_days: e.target.value }))}
+                                    placeholder="7"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="department-form-group department-form-group--full">
+                        <label htmlFor="dept-loi-hr-email">Department HR Contact Email (for LOI Queries)</label>
+                        <div className={`department-input-wrapper ${errors.loi_hr_contact_email ? "has-error" : ""}`}>
+                            <input
+                                id="dept-loi-hr-email"
+                                type="email"
+                                value={form.loi_hr_contact_email}
+                                onChange={(e) => setForm((prev) => ({ ...prev, loi_hr_contact_email: e.target.value }))}
+                                placeholder="hr@company.com"
+                            />
+                        </div>
+                        {errors.loi_hr_contact_email && (
+                            <small className="department-error-text">{errors.loi_hr_contact_email}</small>
                         )}
                     </div>
                 </div>

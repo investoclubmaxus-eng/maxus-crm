@@ -50,6 +50,7 @@ class UpdateDepartmentRequest extends FormRequest
                         if ($companyId) {
                             $q->where('company_id', $companyId);
                         }
+
                         return $q;
                     })
                     ->ignore($id),
@@ -63,6 +64,7 @@ class UpdateDepartmentRequest extends FormRequest
                         if ($companyId) {
                             $q->where('company_id', $companyId);
                         }
+
                         return $q;
                     })
                     ->ignore($id),
@@ -76,12 +78,18 @@ class UpdateDepartmentRequest extends FormRequest
                         if ($companyId) {
                             $q->where('company_id', $companyId);
                         }
+
                         return $q;
                     })
                     ->ignore($id),
             ],
             'description' => ['nullable', 'string', 'max:500'],
-            'status'      => ['required', Rule::in(['active', 'inactive'])],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'loi_onboarding_instructions' => ['nullable', 'string', 'max:5000'],
+            'loi_document_checklist' => ['nullable', 'array'],
+            'loi_document_checklist.*' => ['string', 'max:150'],
+            'loi_submission_deadline_days' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'loi_hr_contact_email' => ['nullable', 'email', 'max:255'],
         ];
     }
 
@@ -89,15 +97,15 @@ class UpdateDepartmentRequest extends FormRequest
     {
         return [
             'department_code.unique' => 'This department code already exists in your company.',
-            'department_code.max'    => 'Department code must not exceed 30 characters.',
-            'name.required'          => 'Department name is required.',
-            'name.unique'            => 'This department name already exists in your company.',
-            'name.max'               => 'Department name must not exceed 100 characters.',
-            'slug.unique'            => 'This department slug already exists in your company.',
-            'slug.max'               => 'Department slug must not exceed 120 characters.',
-            'description.max'        => 'Description must not exceed 500 characters.',
-            'status.required'        => 'Department status is required.',
-            'status.in'              => 'Status must be active or inactive.',
+            'department_code.max' => 'Department code must not exceed 30 characters.',
+            'name.required' => 'Department name is required.',
+            'name.unique' => 'This department name already exists in your company.',
+            'name.max' => 'Department name must not exceed 100 characters.',
+            'slug.unique' => 'This department slug already exists in your company.',
+            'slug.max' => 'Department slug must not exceed 120 characters.',
+            'description.max' => 'Description must not exceed 500 characters.',
+            'status.required' => 'Department status is required.',
+            'status.in' => 'Status must be active or inactive.',
         ];
     }
 }

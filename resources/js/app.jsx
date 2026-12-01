@@ -57,6 +57,17 @@ import ViewDepartment   from './pages/company-realEstate/departments/ViewDepartm
 import Designations     from './pages/company-realEstate/designation/Designations';
 import CreateDesignation from './pages/company-realEstate/designation/CreateDesignation';
 import ViewDesignation   from './pages/company-realEstate/designation/ViewDesignation';
+import Grades            from './pages/company-realEstate/grades/Grades';
+import CreateGrade       from './pages/company-realEstate/grades/CreateGrade';
+import ViewGrade         from './pages/company-realEstate/grades/ViewGrade';
+import Applications      from './pages/company-realEstate/hiring-process/applications/Applications';
+import CreateApplication from './pages/company-realEstate/hiring-process/applications/CreateApplication';
+import ViewApplication   from './pages/company-realEstate/hiring-process/applications/ViewApplication';
+import Interviews        from './pages/company-realEstate/hiring-process/interviews/Interviews';
+import ScheduleInterview from './pages/company-realEstate/hiring-process/interviews/ScheduleInterview';
+import TechnicalEvaluationPage from './pages/company-realEstate/hiring-process/interviews/TechnicalEvaluationPage';
+import ManagementEvaluationPage from './pages/company-realEstate/hiring-process/interviews/ManagementEvaluationPage';
+import AdminApprovalAction from './pages/company-realEstate/hiring-process/interviews/AdminApprovalAction';
 
 /*
 |--------------------------------------------------------------------------
@@ -229,6 +240,23 @@ function App() {
                 navigateTo={navigateTo}
             />
         );
+    }
+
+    if (currentPath === '/hiring-approval/action' || currentPath.startsWith('/hiring-approval/')) {
+
+        return (
+            <AdminApprovalAction
+                navigateTo={navigateTo}
+            />
+        );
+    }
+
+    if (/^\/api\/technical-evaluations\/(?:[A-Za-z0-9_-]+|\d+\/\d+)$/.test(currentPath)) {
+        return <TechnicalEvaluationPage />;
+    }
+
+    if (/^\/api\/management-evaluations\/[A-Za-z0-9_-]+$/.test(currentPath)) {
+        return <ManagementEvaluationPage />;
     }
 
 
@@ -410,6 +438,23 @@ function App() {
                         const isDesignationCreate = currentPath === '/company/designations/create';
                         const isDesignationList = currentPath === '/company/designations';
 
+                        const editGradeMatch = currentPath.match(/^\/company\/grades\/(\d+)\/edit$/);
+                        const isGradeEdit = Boolean(editGradeMatch);
+                        const viewGradeMatch = currentPath.match(/^\/company\/grades\/(\d+)(\/view)?$/);
+                        const isGradeView = Boolean(viewGradeMatch) && !isGradeEdit;
+                        const isGradeCreate = currentPath === '/company/grades/create';
+                        const isGradeList = currentPath === '/company/grades';
+
+                        const editApplicationMatch = currentPath.match(/^\/company\/hiring-process\/applications\/(\d+)\/edit$/);
+                        const isApplicationEdit = Boolean(editApplicationMatch);
+                        const viewApplicationMatch = currentPath.match(/^\/company\/hiring-process\/applications\/(\d+)(\/view)?$/);
+                        const isApplicationView = Boolean(viewApplicationMatch) && !isApplicationEdit;
+                        const isApplicationCreate = currentPath === '/company/hiring-process/applications/create';
+                        const isApplicationList = currentPath === '/company/hiring-process/applications' || currentPath === '/company/hiring-process';
+
+                        const isInterviewSchedule = currentPath === '/company/hiring-process/interviews/schedule' || currentPath.startsWith('/company/hiring-process/interviews/schedule');
+                        const isInterviewList = currentPath === '/company/hiring-process/interviews';
+
                         let breadcrumbTitle = storedCompany?.name
                             ? `${storedCompany.name} Dashboard`
                             : "Company Dashboard";
@@ -531,6 +576,79 @@ function App() {
                                 { label: 'Dashboard', path: '/company/dashboard' },
                                 { label: 'Designations', path: '/company/designations' },
                             ];
+                        } else if (isGradeCreate) {
+                            breadcrumbTitle = "Create Grade";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Grades', path: '/company/grades' },
+                                { label: 'Create', path: '/company/grades/create' },
+                            ];
+                        } else if (isGradeEdit) {
+                            breadcrumbTitle = "Edit Grade";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Grades', path: '/company/grades' },
+                                { label: 'Edit', path: currentPath },
+                            ];
+                        } else if (isGradeView) {
+                            breadcrumbTitle = "Grade Details";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Grades', path: '/company/grades' },
+                                { label: 'Details', path: currentPath },
+                            ];
+                        } else if (isGradeList) {
+                            breadcrumbTitle = "Job Grades & Levels";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Grades', path: '/company/grades' },
+                            ];
+                        } else if (isApplicationCreate) {
+                            breadcrumbTitle = "New Job Application";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Applications', path: '/company/hiring-process/applications' },
+                                { label: 'Create', path: currentPath },
+                            ];
+                        } else if (isApplicationEdit) {
+                            breadcrumbTitle = "Edit Application";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Applications', path: '/company/hiring-process/applications' },
+                                { label: 'Edit', path: currentPath },
+                            ];
+                        } else if (isApplicationView) {
+                            breadcrumbTitle = "Application Details";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Applications', path: '/company/hiring-process/applications' },
+                                { label: 'Details', path: currentPath },
+                            ];
+                        } else if (isApplicationList) {
+                            breadcrumbTitle = "Job Applications";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Applications', path: '/company/hiring-process/applications' },
+                            ];
+                        } else if (isInterviewSchedule) {
+                            breadcrumbTitle = "Schedule Interview";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Interviews', path: '/company/hiring-process/interviews' },
+                                { label: 'Schedule', path: currentPath },
+                            ];
+                        } else if (isInterviewList) {
+                            breadcrumbTitle = "Interview Schedules";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Interviews', path: '/company/hiring-process/interviews' },
+                            ];
                         }
 
                         return (
@@ -639,6 +757,64 @@ function App() {
                                         />
                                     ) : isDesignationList ? (
                                         <Designations
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isGradeCreate ? (
+                                        <CreateGrade
+                                            navigateTo={navigateTo}
+                                            mode="create"
+                                            company={storedCompany}
+                                        />
+                                    ) : isGradeEdit ? (
+                                        <CreateGrade
+                                            navigateTo={navigateTo}
+                                            mode="edit"
+                                            gradeId={editGradeMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isGradeView ? (
+                                        <ViewGrade
+                                            navigateTo={navigateTo}
+                                            gradeId={viewGradeMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isGradeList ? (
+                                        <Grades
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isApplicationCreate ? (
+                                        <CreateApplication
+                                            navigateTo={navigateTo}
+                                            mode="create"
+                                            company={storedCompany}
+                                        />
+                                    ) : isApplicationEdit ? (
+                                        <CreateApplication
+                                            navigateTo={navigateTo}
+                                            mode="edit"
+                                            applicationId={editApplicationMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isApplicationView ? (
+                                        <ViewApplication
+                                            navigateTo={navigateTo}
+                                            applicationId={viewApplicationMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isApplicationList ? (
+                                        <Applications
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isInterviewSchedule ? (
+                                        <ScheduleInterview
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isInterviewList ? (
+                                        <Interviews
                                             navigateTo={navigateTo}
                                             company={storedCompany}
                                         />

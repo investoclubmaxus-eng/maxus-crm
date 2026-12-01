@@ -20,12 +20,11 @@ class UserSeeder extends Seeder
                 'name' => 'Super Admin',
                 'password' => 'Maxus@121',
 
-                'user_type' => 'super_admin',
+                'user_type' => 'Super Admin',
                 'status' => 'active',
 
                 'phone' => '9823434565',
                 'location' => 'Gurugram',
-                'location' => null,
                 'avatar' => null,
 
                 'last_login_at' => null,

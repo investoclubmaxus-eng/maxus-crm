@@ -10,6 +10,7 @@ use App\Notifications\TemplateEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class SuperadminSettingControllerTest extends TestCase
@@ -273,6 +274,26 @@ class SuperadminSettingControllerTest extends TestCase
             'smtp_port' => 587,
             'from_address' => 'noreply@example.test',
         ]);
+    }
+
+    public function test_smtp_authentication_failure_returns_gmail_app_password_guidance(): void
+    {
+        $this->authenticate();
+        $mailer = \Mockery::mock();
+        $mailer->shouldReceive('raw')
+            ->once()
+            ->andThrow(new TransportException('SMTP authentication failed.', 535));
+        Mail::shouldReceive('purge')->once()->with('smtp');
+        Mail::shouldReceive('mailer')->once()->with('smtp')->andReturn($mailer);
+
+        $this->postJson('/api/superadmin/settings/email-smtp/test', [
+            'recipient' => 'preview@example.test',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath(
+                'message',
+                'SMTP authentication was rejected. Verify the username and password. For Gmail, use a Google App Password with 2-Step Verification enabled.'
+            );
     }
 
     public function test_email_templates_can_be_created_and_toggled(): void

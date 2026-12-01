@@ -12,8 +12,10 @@ import {
     GitBranch,
     FolderTree,
     Briefcase,
+    Award,
     ChevronDown,
     ChevronRight,
+    UserCheck,
     X,
 } from "lucide-react";
 
@@ -156,6 +158,7 @@ const effectiveCollapsed = isMobile
         administrators: false,
         reports: false,
         systemSettings: false,
+        hiringProcess: false,
     });
 
     /*
@@ -182,8 +185,31 @@ const effectiveCollapsed = isMobile
             return;
         }
 
+        if (currentPath?.startsWith("/company/grades")) {
+            setActiveItem("grades");
+            return;
+        }
+
         if (currentPath?.startsWith("/company/sub-admins")) {
             setActiveItem("sub-admins");
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/hiring-process/interviews")) {
+            setActiveItem("interviews");
+            setOpenMenus((prev) => ({
+                ...prev,
+                hiringProcess: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/hiring-process")) {
+            setActiveItem("applications");
+            setOpenMenus((prev) => ({
+                ...prev,
+                hiringProcess: true,
+            }));
             return;
         }
 
@@ -281,7 +307,11 @@ const effectiveCollapsed = isMobile
             branches: "/company/branches",
             departments: "/company/departments",
             designations: "/company/designations",
+            grades: "/company/grades",
             "sub-admins": "/company/sub-admins",
+            applications: "/company/hiring-process/applications",
+            interviews: "/company/hiring-process/interviews",
+            "hiring-process": "/company/hiring-process/applications",
 
             companies: "/companies",
             administrators: "/administrators",
@@ -525,6 +555,31 @@ const effectiveCollapsed = isMobile
                     </button>
 
                     {/* =================================================
+                        GRADES
+                    ================================================== */}
+
+                    <button
+                        type="button"
+                        className={`
+                            company-re-sidebar__item
+                            ${
+                                activeItem === "grades"
+                                    ? "active"
+                                    : ""
+                            }
+                        `}
+                        onClick={() =>
+                            handleNavigation("grades")
+                        }
+                    >
+                        <Award size={19} />
+
+                        {!effectiveCollapsed && (
+                            <span>Grades</span>
+                        )}
+                    </button>
+
+                    {/* =================================================
                         SUB ADMINS
                     ================================================== */}
 
@@ -548,6 +603,63 @@ const effectiveCollapsed = isMobile
                             <span>Sub Admins</span>
                         )}
                     </button>
+
+                    {/* =================================================
+                        HIRING PROCESS
+                    ================================================== */}
+
+                    <button
+                        type="button"
+                        className={`
+                            company-re-sidebar__item
+                            ${
+                                activeItem === "applications" || activeItem === "interviews" || activeItem === "hiring-process"
+                                    ? "active"
+                                    : ""
+                            }
+                        `}
+                        onClick={() => {
+                            if (effectiveCollapsed) {
+                                handleNavigation("applications");
+                            } else {
+                                toggleMenu("hiringProcess");
+                            }
+                        }}
+                    >
+                        <UserCheck size={19} />
+
+                        {!effectiveCollapsed && (
+                            <>
+                                <span>Hiring Process</span>
+                                <span className="company-re-sidebar__arrow">
+                                    {openMenus.hiringProcess ? (
+                                        <ChevronDown size={15} />
+                                    ) : (
+                                        <ChevronRight size={15} />
+                                    )}
+                                </span>
+                            </>
+                        )}
+                    </button>
+
+                    {openMenus.hiringProcess && !effectiveCollapsed && (
+                        <div className="company-re-sidebar__submenu">
+                            <button
+                                type="button"
+                                className={activeItem === "applications" ? "active" : ""}
+                                onClick={() => handleNavigation("applications")}
+                            >
+                                Applications
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "interviews" ? "active" : ""}
+                                onClick={() => handleNavigation("interviews")}
+                            >
+                                Interviews &amp; Rounds
+                            </button>
+                        </div>
+                    )}
 
                    {/* =================================================
     COMPANIES

@@ -9,6 +9,8 @@ class Designation extends Model
 {
     use HasFactory;
 
+    protected $connection = 'landlord';
+
     protected $table = 'designations';
 
     protected $fillable = [
@@ -38,5 +40,18 @@ class Designation extends Model
     public function department()
     {
         return $this->belongsTo(Department::class, 'department_id');
+    }
+
+    public function grades()
+    {
+        $tenantDb = config('database.connections.tenant.database');
+        $pivotTable = $tenantDb ? "{$tenantDb}.grade_designations" : 'grade_designations';
+
+        return $this->belongsToMany(
+            Grade::class,
+            $pivotTable,
+            'designation_id',
+            'grade_id'
+        )->withTimestamps();
     }
 }

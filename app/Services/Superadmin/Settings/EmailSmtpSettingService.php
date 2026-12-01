@@ -5,6 +5,7 @@ namespace App\Services\Superadmin\Settings;
 use App\Models\EmailSmtpSetting;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Throwable;
 
 class EmailSmtpSettingService
@@ -168,7 +169,9 @@ class EmailSmtpSettingService
 
             return [
                 'status' => 'unavailable',
-                'message' => 'Unable to connect to the configured SMTP server.',
+                'message' => $e instanceof TransportException && (int) $e->getCode() === 535
+                    ? 'SMTP authentication was rejected. Verify the username and password. For Gmail, use a Google App Password with 2-Step Verification enabled.'
+                    : 'Unable to connect to the configured SMTP server.',
             ];
         }
     }

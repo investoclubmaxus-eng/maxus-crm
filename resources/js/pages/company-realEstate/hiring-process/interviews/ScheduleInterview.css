@@ -1,0 +1,1063 @@
+/* ============================================================
+   SCHEDULE INTERVIEW FORM & ROUND DOSSIER CSS
+   MAXUS CRM - HIRING PROCESS
+   RESPONSIVE: LAPTOP, TABLET, MOBILE
+============================================================ */
+
+.sched-interview-page {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0 0 40px;
+}
+
+/* Page Header & Breadcrumb */
+.sched-page-header {
+    margin-bottom: 20px;
+}
+
+.sched-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.sched-breadcrumb-btn {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.sched-breadcrumb-btn:hover {
+    color: #282B80;
+    background: #eeeeff;
+}
+
+/* Application Selector */
+.sched-application-selector {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sched-selector-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fafbfc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sched-selector-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Candidate Details Card */
+.sched-candidate-details-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sched-candidate-details-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fafbfc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sched-candidate-details-body {
+    padding: 16px 20px;
+}
+
+.sched-candidate-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.sched-candidate-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sched-info-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sched-info-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.sched-candidate-docs {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 12px;
+}
+
+.sched-docs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.sched-doc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #282B80;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.sched-doc-link:hover {
+    background: #eeeeff;
+}
+
+/* Email banner */
+.sched-email-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: #0c4a6e;
+}
+
+.schedule-picker-field {
+    position: relative;
+}
+
+.schedule-picker-trigger {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #282B80;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.schedule-picker-trigger.active,
+.schedule-picker-trigger:hover {
+    border-color: #282B80;
+    box-shadow: 0 0 0 3px rgba(40, 43, 128, 0.10);
+}
+
+.schedule-calendar-popover,
+.schedule-time-popover {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 8px);
+    left: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 14px 35px rgba(15, 23, 42, 0.16);
+}
+
+.schedule-calendar-popover {
+    width: 310px;
+    padding: 14px;
+}
+
+.schedule-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.schedule-calendar-header button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: #f3f6fb;
+    color: #282B80;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.schedule-calendar-header strong {
+    color: #0f172a;
+    font-size: 14px;
+}
+
+.schedule-calendar-weekdays,
+.schedule-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+}
+
+.schedule-calendar-weekdays span {
+    padding: 4px 0;
+    text-align: center;
+    color: #282B80;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.schedule-calendar-grid button {
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.schedule-calendar-grid button:hover:not(:disabled),
+.schedule-calendar-grid button.selected {
+    background: #282B80;
+    color: #ffffff;
+}
+
+.schedule-calendar-grid button:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.schedule-time-popover {
+    width: min(260px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 14px;
+    border-radius: 14px;
+}
+
+.schedule-time-heading {
+    margin-bottom: 8px;
+    color: #526b8d;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.schedule-time-selection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 52px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.schedule-time-digital {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.schedule-time-digital button {
+    min-width: 0;
+    height: 48px;
+    flex: 1;
+    border: 0;
+    border-radius: 8px;
+    background: #f1f3f5;
+    color: #334155;
+    font-size: 27px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.schedule-time-digital button.active {
+    background: #eeeeff;
+    color: #282B80;
+}
+
+.schedule-time-digital > span {
+    color: #282B80;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.schedule-time-period {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+.schedule-time-period button {
+    height: 24px;
+    border: 0;
+    background: #ffffff;
+    color: #526b8d;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.schedule-time-period button + button {
+    border-top: 1px solid #e2e8f0;
+}
+
+.schedule-time-period button.selected {
+    background: #eeeeff;
+    color: #282B80;
+}
+
+.schedule-time-period button:hover:not(:disabled) {
+    color: #282B80;
+}
+
+.schedule-time-period button:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.schedule-clock-face {
+    position: relative;
+    width: min(205px, 100%);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #f3f6fb;
+}
+
+.schedule-clock-hand {
+    position: absolute;
+    z-index: 1;
+    bottom: 50%;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 39%;
+    transform-origin: bottom center;
+    background: #282B80;
+    transition: transform 0.18s ease;
+}
+
+.schedule-clock-center {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #282B80;
+}
+
+.schedule-clock-face > button {
+    position: absolute;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #282B80;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.schedule-clock-face > button:hover:not(:disabled):not(.selected) {
+    background: #eeeeff;
+}
+
+.schedule-clock-face > button.selected {
+    width: 40px;
+    height: 40px;
+    background: #282B80;
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.schedule-clock-face > button:disabled {
+    color: #b8c2d0;
+    cursor: not-allowed;
+}
+
+.schedule-time-range-hint {
+    margin-top: 8px;
+    color: #526b8d;
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.schedule-time-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.schedule-time-actions button {
+    min-width: 48px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #526b8d;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.schedule-time-actions button:hover {
+    background: #f3f6fb;
+}
+
+.schedule-time-actions .schedule-time-confirm {
+    color: #282B80;
+}
+
+/* Stepper Bar */
+.round-stepper-container {
+    position: sticky;
+    top: 12px;
+    z-index: 30;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 14px 16px 12px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 28px rgba(30, 64, 175, 0.10);
+    backdrop-filter: blur(12px);
+}
+
+.round-stepper-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.65px;
+    color: #1e3a8a;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.stepper-steps-wrapper {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.stepper-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 72px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.stepper-step:has(.step-circle.completed) {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+}
+
+.stepper-step:has(.step-circle.active) {
+    border-color: #d3d4f1;
+    background: #eeeeff;
+    box-shadow: 0 4px 12px rgba(40, 43, 128, 0.08);
+}
+
+.step-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.step-circle.completed { background: #dcfce7; color: #166534; border: 2px solid #86efac; box-shadow: 0 0 0 4px #f0fdf4; }
+.step-circle.active { background: #eeeeff; color: #282B80; border: 2px solid #282B80; box-shadow: 0 0 0 4px #f5f7ff; }
+.step-circle.locked { background: #f1f5f9; color: #94a3b8; border: 2px solid #e2e8f0; }
+.step-circle.rejected { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; }
+
+.step-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.step-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.step-status {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.35;
+}
+
+.step-divider {
+    display: none;
+}
+
+/* Candidate Banner */
+.candidate-context-banner {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.candidate-context-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.context-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.context-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: monospace;
+}
+
+.context-tag.app { background: #eeeeff; color: #282B80; border: 1px solid #d3d4f1; }
+.context-tag.stage { background: #fdf4ff; color: #a21caf; border: 1px solid #f5d0fe; }
+
+.candidate-context-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.candidate-context-sub {
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* 12-Column Responsive Grid */
+.sched-grid {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 24px;
+    align-items: start;
+}
+
+/* Left Form Card */
+.sched-form-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: visible;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sched-card-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fafbfc;
+    border-radius: 13px 13px 0 0;
+}
+
+.sched-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.sched-card-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 0;
+}
+
+.mode-badge {
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #eeeeff;
+    color: #282B80;
+    border: 1px solid #d3d4f1;
+}
+
+.sched-form {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.form-hint {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.form-input-text, .form-select-control, .form-textarea-control {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-input-text:focus, .form-select-control:focus, .form-textarea-control:focus {
+    border-color: #282B80;
+    box-shadow: 0 0 0 2px rgba(40, 43, 128, 0.12);
+}
+
+/* Disabled / read-only auto-generated fields */
+.form-input-disabled,
+.form-input-text:disabled,
+.form-input-text[readonly] {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+    border-color: #e2e8f0;
+}
+
+.form-input-disabled:focus,
+.form-input-text:disabled:focus,
+.form-input-text[readonly]:focus {
+    border-color: #e2e8f0;
+    box-shadow: none;
+}
+
+.btn-regen {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-regen:hover { background: #eeeeff; color: #282B80; }
+
+/* Meeting Mode Switcher */
+.mode-toggle-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+    gap: 4px;
+}
+
+.mode-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+
+.mode-toggle-btn.active {
+    background: #ffffff;
+    color: #282B80;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Assessment File Upload */
+.assessment-upload-area {
+    position: relative;
+}
+
+.assessment-file-input {
+    position: absolute;
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    z-index: -1;
+}
+
+.assessment-upload-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 20px 16px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    text-align: center;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.assessment-upload-label:hover {
+    border-color: #282B80;
+    background: #eeeeff;
+    color: #282B80;
+}
+
+.assessment-upload-hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+}
+
+.assessment-file-selected {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #d3d4f1;
+    border-radius: 10px;
+    background: #eeeeff;
+}
+
+.assessment-file-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.assessment-file-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #282B80;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.assessment-file-remove {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #991b1b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.assessment-file-remove:hover {
+    background: #fecaca;
+}
+
+/* Submit button (matches original interviews-add-button usage) */
+.interviews-add-button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 9px;
+    background: #282B80;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.interviews-add-button:hover:not(:disabled) {
+    background: #242773;
+}
+
+.interviews-add-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Right Column Cards */
+.sched-right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dossier-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.dossier-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fafbfc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dossier-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dossier-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.round-summary-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.round-summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.round-summary-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    text-transform: capitalize;
+}
+
+.round-summary-meta {
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+/* Result pills */
+.result-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.result-pill.pending {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.result-pill.pass,
+.result-pill.passed,
+.result-pill.selected,
+.result-pill.clear {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.result-pill.fail,
+.result-pill.failed,
+.result-pill.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.result-pill.hold,
+.result-pill.on_hold {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Responsive queries */
+@media (max-width: 1024px) {
+    .sched-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .round-stepper-container {
+        top: 8px;
+        padding: 10px 10px 8px;
+    }
+
+    .stepper-steps-wrapper {
+        grid-template-columns: repeat(5, 138px);
+        padding-bottom: 2px;
+    }
+
+    .stepper-step {
+        min-width: 138px;
+    }
+
+    .schedule-calendar-popover {
+        width: min(310px, calc(100vw - 32px));
+    }
+
+    .schedule-time-popover {
+        width: min(260px, calc(100vw - 32px));
+        padding: 12px;
+    }
+
+    .schedule-time-digital button {
+        height: 44px;
+        font-size: 25px;
+    }
+
+    .schedule-clock-face {
+        width: min(190px, 100%);
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .candidate-context-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .mode-toggle-group {
+        grid-template-columns: 1fr;
+    }
+
+    .sched-candidate-info-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
