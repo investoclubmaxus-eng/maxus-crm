@@ -4,7 +4,6 @@ namespace Tests\Feature\CompanyRealEstate;
 
 use App\Models\Company;
 use App\Models\Department;
-use App\Models\Designation;
 use App\Models\Grade;
 use App\Models\User;
 use Tests\TestCase;
@@ -69,14 +68,14 @@ class GradeControllerTest extends TestCase
             ->assertJsonStructure(['success', 'code']);
     }
 
-    public function test_grade_creation_requires_name_department_and_designations(): void
+    public function test_grade_creation_requires_name_and_department(): void
     {
         $auth = $this->authenticateAdmin();
 
         $response = $this->postJson('/api/company/grades-store', [], $auth['headers']);
 
         $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'department_id', 'designation_ids']);
+            ->assertJsonValidationErrors(['name', 'department_id']);
     }
 
     public function test_authenticated_user_can_create_update_and_delete_grade(): void
@@ -85,10 +84,8 @@ class GradeControllerTest extends TestCase
         $companyId = $auth['company']?->id ?? 1;
 
         $dept = Department::where('company_id', $companyId)->first() ?? Department::first();
-        $desig = Designation::where('company_id', $companyId)->first() ?? Designation::first();
 
         $this->assertNotNull($dept, 'Department must exist for test.');
-        $this->assertNotNull($desig, 'Designation must exist for test.');
 
         // 1. Create Grade
         $createPayload = [
@@ -97,43 +94,53 @@ class GradeControllerTest extends TestCase
             'grade_code' => 'GRD-TEST-01',
             'description' => 'Test grade description',
             'status' => 'active',
-            'designation_ids' => [$desig->id],
         ];
 
         $createResponse = $this->postJson('/api/company/grades-store', $createPayload, $auth['headers']);
 
         $createResponse->assertCreated()
             ->assertJsonPath('success', true);
+        $this->assertArrayNotHasKey('designations', $createResponse->json('data'));
 
         $gradeId = $createResponse->json('data.id');
         $this->assertNotEmpty($gradeId);
 
-        // 2. View Grade
+        // 2. Confirm list responses do not include designation mappings
+        $listResponse = $this->getJson('/api/company/grades?search=GRD-TEST-01', $auth['headers']);
+        $listResponse->assertOk();
+        $this->assertArrayNotHasKey('designations', $listResponse->json('data.0'));
+
+        // 3. View Grade
         $showResponse = $this->getJson("/api/company/grades-show/{$gradeId}", $auth['headers']);
         $showResponse->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.id', $gradeId);
+        $this->assertArrayNotHasKey('designations', $showResponse->json('data'));
 
-        // 3. Update Grade
+        // 4. Update Grade
         $updatePayload = [
             'name' => 'Automated Test Grade Updated',
             'department_id' => $dept->id,
             'description' => 'Updated description',
             'status' => 'active',
-            'designation_ids' => [$desig->id],
         ];
 
         $updateResponse = $this->putJson("/api/company/grades-update/{$gradeId}", $updatePayload, $auth['headers']);
         $updateResponse->assertOk()
             ->assertJsonPath('success', true);
 
-        // 4. Update Status
+        $this->assertSame(
+            'Automated Test Grade Updated',
+            Grade::on('tenant')->findOrFail($gradeId)->grade_name
+        );
+
+        // 5. Update Status
         $statusResponse = $this->patchJson("/api/company/grades-status/{$gradeId}", ['status' => 'inactive'], $auth['headers']);
         $statusResponse->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.status', 'inactive');
 
-        // 5. Delete Grade
+        // 6. Delete Grade
         $deleteResponse = $this->deleteJson("/api/company/grades-destroy/{$gradeId}", [], $auth['headers']);
         $deleteResponse->assertOk()
             ->assertJsonPath('success', true);

@@ -325,6 +325,34 @@ export default function ViewDesignation({ navigateTo, designationId, company }) 
 
                 {/* Fields Grid */}
                 <div className="view-designation-fields-grid">
+                    {/* Company */}
+                    {designation.company && (
+                        <div className="view-designation-field-item">
+                            <div className="view-designation-label">
+                                <Building2 size={14} />
+                                <span>Company</span>
+                            </div>
+                            <div className="view-designation-value">
+                                {designation.company.name} ({designation.company.code})
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Industry */}
+                    <div className="view-designation-field-item">
+                        <div className="view-designation-label">
+                            <Layers size={14} />
+                            <span>Industry</span>
+                        </div>
+                        <div className="view-designation-value">
+                            {designation.industry || (
+                                <span style={{ color: "#94a3b8" }}>
+                                    Not Specified
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
                     {/* Code */}
                     <div className="view-designation-field-item">
                         <div className="view-designation-label">
@@ -359,6 +387,23 @@ export default function ViewDesignation({ navigateTo, designationId, company }) 
                         </div>
                     </div>
 
+                    {/* Grade */}
+                    <div className="view-designation-field-item">
+                        <div className="view-designation-label">
+                            <Layers size={14} />
+                            <span>Grade</span>
+                        </div>
+                        <div className="view-designation-value">
+                            {designation.grade ? (
+                                `${designation.grade.grade_name} (${designation.grade.grade_code})`
+                            ) : (
+                                <span style={{ color: "#94a3b8" }}>
+                                    Not Assigned
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
                     {/* Slug */}
                     <div className="view-designation-field-item">
                         <div className="view-designation-label">
@@ -369,21 +414,6 @@ export default function ViewDesignation({ navigateTo, designationId, company }) 
                             <span className="view-designation-badge slug">
                                 {designation.slug}
                             </span>
-                        </div>
-                    </div>
-
-                    {/* Industry / Domain */}
-                    <div className="view-designation-field-item">
-                        <div className="view-designation-label">
-                            <Layers size={14} />
-                            <span>Industry / Domain</span>
-                        </div>
-                        <div className="view-designation-value">
-                            {designation.industry || (
-                                <span style={{ color: "#94a3b8" }}>
-                                    Not Specified
-                                </span>
-                            )}
                         </div>
                     </div>
 
@@ -410,19 +440,6 @@ export default function ViewDesignation({ navigateTo, designationId, company }) 
                             </span>
                         </div>
                     </div>
-
-                    {/* Company (if attached) */}
-                    {designation.company && (
-                        <div className="view-designation-field-item">
-                            <div className="view-designation-label">
-                                <Building2 size={14} />
-                                <span>Company</span>
-                            </div>
-                            <div className="view-designation-value">
-                                {designation.company.name} ({designation.company.code})
-                            </div>
-                        </div>
-                    )}
 
                     {/* Description */}
                     <div className="view-designation-field-item full-width">

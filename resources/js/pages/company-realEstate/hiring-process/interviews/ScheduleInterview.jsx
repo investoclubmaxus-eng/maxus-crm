@@ -92,6 +92,7 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
     // Branches from API
     const [branchesList, setBranchesList] = useState([]);
     const [isLoadingBranches, setIsLoadingBranches] = useState(false);
+    const [hasLoadedBranches, setHasLoadedBranches] = useState(false);
 
     const [applicationId, setApplicationId] = useState(resolvedAppId || "");
     const [dossier, setDossier] = useState(null);
@@ -146,6 +147,7 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
     // Load branches from GET /company/branches
     const loadBranches = async () => {
         setIsLoadingBranches(true);
+        setHasLoadedBranches(false);
         try {
             const res = await api.get("/company/branches", {
                 headers: getCompanyHeaders(),
@@ -167,11 +169,16 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                 return s === "active" || s === "1" || s === "true";
             });
             setBranchesList(list);
+            if (list.length === 0) {
+                setBranchId("0");
+            }
         } catch (err) {
             console.warn("Could not load branches:", err);
             setBranchesList([]);
+            setBranchId("0");
         } finally {
             setIsLoadingBranches(false);
+            setHasLoadedBranches(true);
         }
     };
 
@@ -209,10 +216,9 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                 if (data.application?.branch?.id) {
                     setBranchId(String(data.application.branch.id));
                 }
-                let suggestedRound = "technical";
-                if (data.rounds?.technical?.is_cleared) {
-                    suggestedRound = "final";
-                }
+                const suggestedRound = data.rounds?.final?.can_schedule
+                    ? "final"
+                    : "technical";
                 setRoundType(suggestedRound);
                 if (formMode === "create") {
                     setAttemptNumber(computeNextAttempt(data, suggestedRound));
@@ -296,6 +302,14 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
             loadExistingSchedule(scheduleId);
         }
     }, [scheduleId]);
+
+    const hasNoBranches = hasLoadedBranches && !isLoadingBranches && branchesList.length === 0;
+
+    useEffect(() => {
+        if (hasNoBranches && branchId !== "0") {
+            setBranchId("0");
+        }
+    }, [hasNoBranches, branchId]);
 
     useEffect(() => {
         if (formMode === "create" && dossier) {
@@ -430,7 +444,9 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
         setIsSubmitting(true);
         try {
             const scheduledAt = `${scheduleDate} ${scheduleTime}:00`;
-            const resolvedBranchId = branchId !== "" && branchId !== null ? Number(branchId) : (dossier?.application?.branch_id || 0);
+            const resolvedBranchId = hasNoBranches
+                ? 0
+                : (branchId !== "" && branchId !== null ? Number(branchId) : (dossier?.application?.branch_id || 0));
             const hasFile = Boolean(assessmentFile);
             let payload;
             const headers = { ...getCompanyHeaders() };
@@ -848,11 +864,12 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                                 <div className="form-group">
                                     <label className="form-label">Branch *</label>
                                     <select
-                                        className="form-select-control"
-                                        value={branchId}
+                                        className={`form-select-control${hasNoBranches ? " form-input-disabled" : ""}`}
+                                        value={hasNoBranches ? "0" : branchId}
                                         onChange={(e) => setBranchId(e.target.value)}
                                         required
-                                        disabled={isLoadingBranches}
+                                        disabled={isLoadingBranches || hasNoBranches}
+                                        title={hasNoBranches ? "No branches created for this company — defaulted to HQ" : undefined}
                                     >
                                         <option value="">
                                             {isLoadingBranches ? "Loading branches..." : "— Select Branch —"}
@@ -864,9 +881,9 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                                             </option>
                                         ))}
                                     </select>
-                                    {!isLoadingBranches && branchesList.length === 0 && (
-                                        <span className="form-hint" style={{ color: "#b45309" }}>
-                                            No branches found for this company
+                                    {hasNoBranches && (
+                                        <span className="form-hint" style={{ color: "#64748b" }}>
+                                            No branches found for this company — defaulted to HQ
                                         </span>
                                     )}
                                 </div>
@@ -889,9 +906,10 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                                             }
                                         }}
                                         required
+                                        disabled
                                     >
                                         <option value="written" disabled>
-                                            Round 1 — Written Test (Auto-Scheduled from Applications Only)
+                                            Round 1 — Written Test 
                                         </option>
                                         <option value="technical" disabled={!checkRoundEligible("technical")}>
                                             Round 2 — Technical Round {
@@ -1188,7 +1206,7 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                                                 <span className="result-pill pending">Pending</span>
                                             )}
                                         </div>
-                                        <span className="round-summary-meta">Score: {dossier?.rounds?.written?.evaluation?.score ? `${dossier.rounds.written.evaluation.score}/10` : "Not evaluated yet"}</span>
+                                        <span className="round-summary-meta">Score: {dossier?.rounds?.written?.evaluation?.score ? `${dossier.rounds.written.evaluation.score}` : "Not evaluated yet"}</span>
                                         {dossier?.rounds?.written?.is_expired && !dossier?.rounds?.written?.evaluation && (
                                             <span style={{ fontSize: 11, color: "#dc2626", marginTop: 2, display: "block" }}>Slot expired (&gt;48h unevaluated) — all actions disabled</span>
                                         )}
@@ -1204,7 +1222,7 @@ export default function ScheduleInterview({ navigateTo, applicationId: propAppId
                                                 <span className="result-pill pending">{checkRoundEligible("technical") ? "Ready to Schedule" : "Locked"}</span>
                                             )}
                                         </div>
-                                        <span className="round-summary-meta">Score: {dossier?.rounds?.technical?.evaluation?.score ? `${dossier.rounds.technical.evaluation.score}/10` : "Not evaluated yet"}</span>
+                                        <span className="round-summary-meta">Score: {dossier?.rounds?.technical?.evaluation?.score ? `${dossier.rounds.technical.evaluation.score}` : "Not evaluated yet"}</span>
                                         {dossier?.rounds?.technical?.is_expired && !dossier?.rounds?.technical?.evaluation && (
                                             <span style={{ fontSize: 11, color: "#dc2626", marginTop: 2, display: "block" }}>Slot expired (&gt;24h unevaluated) — all actions disabled</span>
                                         )}

@@ -9,7 +9,7 @@ import {
     ChevronRight,
     Eye,
     FolderTree,
-    Link as LinkIcon,
+    Layers,
     Loader2,
     MoreVertical,
     Pencil,
@@ -418,7 +418,7 @@ export default function Designations({ navigateTo, company }) {
                                 <th>Designation Code</th>
                                 <th>Name & Description</th>
                                 <th>Department</th>
-                                <th>Slug</th>
+                                <th>Grade</th>
                                 <th>Status</th>
                                 <th>Created</th>
                                 <th style={{ textAlign: "right" }}>Actions</th>
@@ -532,12 +532,18 @@ export default function Designations({ navigateTo, company }) {
                                             )}
                                         </td>
 
-                                        {/* Slug */}
+                                        {/* Grade */}
                                         <td>
-                                            <span className="desig-slug-badge">
-                                                <LinkIcon size={12} />
-                                                {desig.slug}
-                                            </span>
+                                            {desig.grade ? (
+                                                <span className="desig-dept-badge">
+                                                    <Layers size={12} />
+                                                    {desig.grade.grade_name} ({desig.grade.grade_code})
+                                                </span>
+                                            ) : (
+                                                <span style={{ color: "#94a3b8", fontSize: "12px" }}>
+                                                    —
+                                                </span>
+                                            )}
                                         </td>
 
                                         {/* Status */}

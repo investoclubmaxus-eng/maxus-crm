@@ -42,6 +42,101 @@ class InterviewEvaluationControllerTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_interview_details_include_question_answers_for_each_evaluated_round(): void
+    {
+        $context = $this->createEvaluationContext();
+        $technicalSchedule = InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-TECH-DETAILS',
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'technical',
+            'scheduled_at' => now(),
+            'expires_at' => now()->addDay(),
+            'interviewer_id' => $context['user']->id,
+            'status' => 'completed',
+            'round_status' => 'pass',
+        ]);
+        $managementSchedule = InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-MANAGEMENT-DETAILS',
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'final',
+            'scheduled_at' => now(),
+            'expires_at' => now()->addDay(),
+            'interviewer_id' => $context['user']->id,
+            'status' => 'completed',
+            'round_status' => 'pass',
+        ]);
+
+        foreach ([
+            ['schedule' => $context['schedule'], 'round_type' => 'hr', 'label' => 'HR'],
+            ['schedule' => $technicalSchedule, 'round_type' => 'technical', 'label' => 'Technical'],
+            ['schedule' => $managementSchedule, 'round_type' => 'management', 'label' => 'Management'],
+        ] as $index => $roundData) {
+            $evaluation = InterviewEvaluation::on('tenant')->create([
+                'interview_schedule_id' => $roundData['schedule']->id,
+                'application_id' => $context['application']->id,
+                'company_id' => $context['company']->id,
+                'branch_id' => 10,
+                'interviewer_id' => $context['user']->id,
+                'score' => 8.0,
+                'result' => 'pass',
+                'feedback' => "{$roundData['label']} overall feedback",
+                'evaluated_at' => now(),
+            ]);
+            $evaluationRound = InterviewEvaluationRound::on('tenant')->create([
+                'interview_evaluation_id' => $evaluation->id,
+                'round_type' => $roundData['round_type'],
+                'evaluator_id' => $context['user']->id,
+                'evaluator_name' => "{$roundData['label']} Evaluator",
+                'score' => 8.0,
+                'status' => 'pass',
+                'remarks' => "{$roundData['label']} round remarks",
+                'submitted_at' => now(),
+            ]);
+
+            if ($roundData['round_type'] !== 'management') {
+                InterviewEvaluationAnswer::on('tenant')->create([
+                    'evaluation_round_id' => $evaluationRound->id,
+                    'question_id' => $index + 1,
+                    'question_text' => "{$roundData['label']} round question",
+                    'rating' => 2,
+                    'answer' => "{$roundData['label']} answer",
+                ]);
+            }
+        }
+
+        $response = $this->actingAs($context['user'], 'sanctum')
+            ->getJson(
+                "/api/company/hiring-process/interviews/{$context['schedule']->id}",
+                $context['headers']
+            );
+
+        $response->assertOk()
+            ->assertJsonPath(
+                'data.round_evaluation_details.written.evaluation.answers.0.question_text',
+                'HR round question'
+            )
+            ->assertJsonPath(
+                'data.round_evaluation_details.written.evaluation.answers.0.answer',
+                'HR answer'
+            )
+            ->assertJsonPath(
+                'data.round_evaluation_details.technical.evaluation.answers.0.answer',
+                'Technical answer'
+            )
+            ->assertJsonPath(
+                'data.round_evaluation_details.final.evaluation.feedback',
+                'Management round remarks'
+            )
+            ->assertJsonPath(
+                'data.round_evaluation_details.final.evaluation.evaluator_name',
+                'Management Evaluator'
+            );
+    }
+
     public function test_hr_evaluation_lists_only_five_active_hr_questions(): void
     {
         $context = $this->createEvaluationContext();
@@ -75,6 +170,59 @@ class InterviewEvaluationControllerTest extends TestCase
         $response = $this->getJson('/api/company/hiring-process/interviews/1/hr-evaluation');
 
         $response->assertUnauthorized();
+    }
+
+    public function test_hr_evaluation_is_unavailable_before_the_scheduled_interview_time(): void
+    {
+        $this->freezeTime();
+        $context = $this->createEvaluationContext();
+        $scheduledAt = now()->addHours(2);
+        $context['schedule']->update(['scheduled_at' => $scheduledAt]);
+
+        $response = $this->actingAs($context['user'], 'sanctum')
+            ->getJson(
+                "/api/company/hiring-process/interviews/{$context['schedule']->id}/hr-evaluation",
+                $context['headers']
+            );
+
+        $response->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.interview_schedule_id.0',
+                "The HR evaluation form opens at the scheduled interview time.\n\nInterview time: ".$scheduledAt->format('d M Y, h:i A')."\n\nPlease try again after this time."
+            );
+    }
+
+    public function test_hr_submission_is_rejected_before_the_scheduled_interview_time(): void
+    {
+        $this->freezeTime();
+        $context = $this->createEvaluationContext();
+        $scheduledAt = now()->addHours(2);
+        $context['schedule']->update(['scheduled_at' => $scheduledAt]);
+        $answers = EvaluationQuestion::on('tenant')
+            ->where('round_type', 'hr')
+            ->orderBy('display_order')
+            ->get()
+            ->map(fn (EvaluationQuestion $question): array => [
+                'question_id' => $question->id,
+                'rating' => 2,
+                'remarks' => 'Recorded observation',
+            ])
+            ->all();
+
+        $response = $this->actingAs($context['user'], 'sanctum')
+            ->postJson(
+                "/api/company/hiring-process/interviews/{$context['schedule']->id}/hr-evaluation",
+                ['answers' => $answers],
+                $context['headers']
+            );
+
+        $response->assertUnprocessable()
+            ->assertJsonPath(
+                'errors.interview_schedule_id.0',
+                "The HR evaluation form opens at the scheduled interview time.\n\nInterview time: ".$scheduledAt->format('d M Y, h:i A')."\n\nPlease try again after this time."
+            );
+        $this->assertDatabaseCount('interview_evaluations', 0, 'tenant');
+        $this->assertDatabaseCount('interview_evaluation_answers', 0, 'tenant');
     }
 
     public function test_management_summary_includes_three_star_ratings_and_weighted_question_scores(): void
@@ -287,6 +435,7 @@ class InterviewEvaluationControllerTest extends TestCase
             'currency' => 'INR',
             'work_location' => 'Mumbai',
             'compensation_details' => 'Annual bonus included',
+            'document_upload_token_expires_at' => '2026-12-10 15:06:00',
         ]);
 
         $html = (new CandidateLoiAndDocumentRequestMail(
@@ -296,7 +445,7 @@ class InterviewEvaluationControllerTest extends TestCase
             'https://example.test/secure-upload',
             ['Aadhaar Card', 'PAN Card'],
             'Bring original documents on your first day.',
-            7,
+            HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS,
             'hr@example.test'
         ))->render();
 
@@ -305,6 +454,9 @@ class InterviewEvaluationControllerTest extends TestCase
         $this->assertStringContainsString('Approved Offer Terms', $html);
         $this->assertStringContainsString('Annual bonus included', $html);
         $this->assertStringContainsString('Securely Upload Documents', $html);
+        $this->assertStringContainsString('within 48 hours', $html);
+        $this->assertStringContainsString('10 Dec 2026, 03:06 PM', $html);
+        $this->assertStringContainsString('href="https://example.test/secure-upload"', $html);
         $this->assertStringContainsString('Aadhaar Card', $html);
     }
 
@@ -475,10 +627,16 @@ class InterviewEvaluationControllerTest extends TestCase
         $previewHtml = $response->json('data.offer.rendered_html');
         $this->assertStringContainsString('Powering Performance. Managing Growth.', $previewHtml);
         $this->assertStringContainsString('Approved Offer Terms', $previewHtml);
+        $this->assertStringContainsString('Masked Aadhaar document (showing the last four digits only)', $previewHtml);
+        $this->assertStringNotContainsString('PAN Card', $previewHtml);
+        $this->assertStringContainsString(
+            'Bank statements for the previous three months (three monthly files or one combined PDF)',
+            $previewHtml
+        );
     }
 
     #[DataProvider('managementLoiEligibilityCases')]
-    public function test_loi_action_is_available_only_after_management_pass_or_on_hold(
+    public function test_loi_action_is_available_only_after_management_pass_on_hold_or_awaited(
         ?string $managementDecision,
         bool $expectedEligibility,
         bool $hasPriorManagementPass = false,
@@ -539,7 +697,9 @@ class InterviewEvaluationControllerTest extends TestCase
             'expires_at' => now()->addDays(3),
             'interviewer_id' => $context['user']->id,
             'status' => $managementDecision === null ? 'scheduled' : 'completed',
-            'round_status' => $managementDecision === 'pass' ? 'pass' : 'pending',
+            'round_status' => $managementDecision === 'pass'
+                ? 'pass'
+                : ($managementDecision === 'awaited' ? 'awaited' : 'pending'),
         ]);
 
         foreach ([
@@ -601,12 +761,12 @@ class InterviewEvaluationControllerTest extends TestCase
             match (true) {
                 $expectedEligibility => 'No active Company Admin is configured to approve LOI permission requests.',
                 $technicalResult === 'fail' => 'HR Round 1 must be passed and Technical Round 2 must be passed or On Hold before requesting LOI permission.',
-                default => 'LOI permission is available only after Management Round 3 is passed or on hold.',
+                default => 'LOI permission is available only after Management Round 3 is passed, on hold, or awaited.',
             }
         );
     }
 
-    public function test_interview_list_groups_all_rounds_for_one_candidate(): void
+    public function test_interview_list_groups_rounds_and_total_counts_unique_candidates(): void
     {
         $context = $this->createEvaluationContext();
         InterviewSchedule::on('tenant')->create([
@@ -646,6 +806,37 @@ class InterviewEvaluationControllerTest extends TestCase
             'round_status' => 'pending',
         ]);
 
+        foreach ([2, 2, 2, 1] as $candidateOffset => $roundCount) {
+            $candidateNumber = $candidateOffset + 2;
+            $application = JobApplication::on('tenant')->create([
+                'application_code' => "APP-HR-00{$candidateNumber}",
+                'first_name' => "Candidate {$candidateNumber}",
+                'last_name' => 'Test',
+                'email' => "candidate{$candidateNumber}@example.test",
+                'phone' => '0987654321',
+                'company_id' => $context['company']->id,
+                'branch_id' => 10,
+                'designation_id' => 1,
+                'application_status' => 'interview',
+                'current_stage' => 'interview',
+            ]);
+
+            foreach (array_slice(['written', 'final'], 0, $roundCount) as $roundOffset => $roundType) {
+                InterviewSchedule::on('tenant')->create([
+                    'interview_code' => "INT-COUNT-{$candidateNumber}-{$roundType}",
+                    'application_id' => $application->id,
+                    'company_id' => $context['company']->id,
+                    'branch_id' => 10,
+                    'round_type' => $roundType,
+                    'attempt_number' => 1,
+                    'scheduled_at' => now()->addDays($candidateNumber + $roundOffset),
+                    'expires_at' => now()->addDays($candidateNumber + $roundOffset + 1),
+                    'status' => 'scheduled',
+                    'round_status' => 'pending',
+                ]);
+            }
+        }
+
         $response = $this->actingAs($context['user'], 'sanctum')
             ->getJson('/api/company/hiring-process/interviews?round_type=technical', $context['headers']);
 
@@ -656,7 +847,76 @@ class InterviewEvaluationControllerTest extends TestCase
             ->assertJsonPath('data.0.rounds.written.id', $context['schedule']->id)
             ->assertJsonPath('data.0.rounds.technical.id', $technicalLatestAttempt->id)
             ->assertJsonPath('data.0.rounds.technical.attempt_number', 2)
-            ->assertJsonPath('data.0.rounds.final.id', $finalSchedule->id);
+            ->assertJsonPath('data.0.rounds.final.id', $finalSchedule->id)
+            ->assertJsonPath('stats.total', 5)
+            ->assertJsonPath('stats.written_rounds', 5)
+            ->assertJsonPath('stats.technical_rounds', 2)
+            ->assertJsonPath('stats.final_rounds', 4);
+
+        $allCandidatesResponse = $this->actingAs($context['user'], 'sanctum')
+            ->getJson('/api/company/hiring-process/interviews', $context['headers']);
+
+        $allCandidatesResponse->assertOk()
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('pagination.total', 5)
+            ->assertJsonPath('stats.total', 5);
+    }
+
+    public function test_interview_list_filters_to_final_rounds_with_pending_admin_approval(): void
+    {
+        $context = $this->createEvaluationContext();
+        $pendingApprovalSchedule = InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-FINAL-APPROVAL-PENDING',
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'final',
+            'attempt_number' => 1,
+            'scheduled_at' => now()->addDay(),
+            'expires_at' => now()->addDays(2),
+            'status' => 'scheduled',
+            'round_status' => 'pending',
+        ]);
+        $otherApplication = JobApplication::on('tenant')->create([
+            'application_code' => 'APP-HR-002',
+            'first_name' => 'Other',
+            'last_name' => 'Candidate',
+            'email' => 'other-candidate@example.test',
+            'phone' => '0987654321',
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'designation_id' => 1,
+            'application_status' => 'interview',
+            'current_stage' => 'interview',
+        ]);
+        InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-FINAL-APPROVAL-NOT-PENDING',
+            'application_id' => $otherApplication->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'final',
+            'attempt_number' => 1,
+            'scheduled_at' => now()->addDay(),
+            'expires_at' => now()->addDays(2),
+            'status' => 'scheduled',
+            'round_status' => 'pending',
+        ]);
+        HiringApproval::on('tenant')->create([
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($context['user'], 'sanctum')
+            ->getJson('/api/company/hiring-process/interviews?pending_approval=1', $context['headers']);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('data.0.application_id', $context['application']->id)
+            ->assertJsonPath('data.0.rounds.final.id', $pendingApprovalSchedule->id);
+
+        $this->assertTrue(Schema::connection('tenant')->hasColumn('hiring_approvals', 'approval_token'));
     }
 
     public function test_existing_technical_schedule_expires_after_24_hours_despite_a_longer_stored_deadline(): void
@@ -698,6 +958,7 @@ class InterviewEvaluationControllerTest extends TestCase
             'pending' => [null, false],
             'pass' => ['pass', true],
             'on hold' => ['on_hold', true],
+            'awaited' => ['awaited', true],
             'rejected' => ['fail', false],
             'previous pass does not unlock a pending latest round' => [null, false, true],
             'technical on hold with management pass' => ['pass', true, false, 'on_hold'],
@@ -1919,6 +2180,94 @@ class InterviewEvaluationControllerTest extends TestCase
         });
     }
 
+    public function test_management_awaited_decision_is_saved_without_rejecting_candidate(): void
+    {
+        $this->freezeTime();
+        Queue::fake([SendHiringWorkflowEmail::class]);
+        $context = $this->createEvaluationContext();
+        $technicalSchedule = InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-TECH-MANAGEMENT-AWAITED',
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'technical',
+            'scheduled_at' => now(),
+            'expires_at' => now()->addDay(),
+            'status' => 'completed',
+            'round_status' => 'pass',
+        ]);
+        foreach ([$context['schedule'], $technicalSchedule] as $schedule) {
+            InterviewEvaluation::on('tenant')->create([
+                'interview_schedule_id' => $schedule->id,
+                'application_id' => $context['application']->id,
+                'company_id' => $context['company']->id,
+                'branch_id' => 10,
+                'interviewer_id' => $context['user']->id,
+                'score' => 8,
+                'result' => 'pass',
+                'evaluated_at' => now(),
+            ]);
+        }
+
+        $managementSchedule = InterviewSchedule::on('tenant')->create([
+            'interview_code' => 'INT-FINAL-MANAGEMENT-AWAITED',
+            'application_id' => $context['application']->id,
+            'company_id' => $context['company']->id,
+            'branch_id' => 10,
+            'round_type' => 'final',
+            'scheduled_at' => now(),
+            'expires_at' => now()->addDay(),
+            'interviewer_id' => $context['user']->id,
+            'interviewer_email' => $context['user']->email,
+            'status' => 'scheduled',
+            'round_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($context['user'], 'sanctum')
+            ->postJson(
+                "/api/company/hiring-process/interviews/{$managementSchedule->id}/management-evaluation",
+                [
+                    'decision' => 'awaited',
+                    'remarks' => 'Management review is awaited.',
+                ],
+                $context['headers']
+            );
+
+        $response->assertOk()
+            ->assertJsonPath('data.decision', 'awaited')
+            ->assertJsonPath('data.management_evaluation.decision', 'awaited');
+        $this->assertDatabaseHas('interview_evaluations', [
+            'interview_schedule_id' => $managementSchedule->id,
+            'result' => 'awaited',
+        ], 'tenant');
+        $this->assertDatabaseHas('interview_evaluation_rounds', [
+            'round_type' => 'management',
+            'status' => 'awaited',
+            'remarks' => 'Management review is awaited.',
+        ], 'tenant');
+        $this->assertDatabaseHas('interview_schedules', [
+            'id' => $managementSchedule->id,
+            'status' => 'completed',
+            'round_status' => 'awaited',
+        ], 'tenant');
+        $this->assertDatabaseHas('job_applications', [
+            'id' => $context['application']->id,
+            'application_status' => 'interview',
+            'current_stage' => 'interview',
+        ], 'tenant');
+        $this->assertDatabaseMissing('hiring_workflow_email_logs', [
+            'application_id' => $context['application']->id,
+            'event_type' => 'management_rejection',
+        ], 'tenant');
+
+        $listResponse = $this->actingAs($context['user'], 'sanctum')
+            ->getJson('/api/company/hiring-process/interviews?round_type=final', $context['headers']);
+        $listResponse->assertOk()
+            ->assertJsonPath('data.0.rounds.final.round_status', 'awaited')
+            ->assertJsonPath('data.0.rounds.final.management_loi_eligible', true)
+            ->assertJsonPath('data.0.rounds.final.can_initiate_loi', true);
+    }
+
     public function test_final_round_schedule_expires_twenty_four_hours_after_its_scheduled_time(): void
     {
         $this->freezeTime();
@@ -2066,7 +2415,7 @@ class InterviewEvaluationControllerTest extends TestCase
         ], 'tenant');
     }
 
-    public function test_management_evaluation_can_be_submitted_when_technical_round_is_on_hold(): void
+    public function test_signed_management_evaluation_can_be_submitted_as_awaited_when_technical_round_is_on_hold(): void
     {
         $this->freezeTime();
         Mail::fake();
@@ -2131,15 +2480,26 @@ class InterviewEvaluationControllerTest extends TestCase
             ->assertJsonPath('data.technical_evaluation.result', 'on_hold');
 
         $submissionResponse = $this->postJson($evaluationUrl, [
-            'decision' => 'pass',
-            'remarks' => 'Proceeding after the technical round was placed on hold.',
+            'decision' => 'awaited',
+            'remarks' => 'Management review is awaited after the technical round was placed on hold.',
         ]);
         $submissionResponse->assertOk()
-            ->assertJsonPath('data.decision', 'pass');
+            ->assertJsonPath('data.decision', 'awaited')
+            ->assertJsonPath('data.management_evaluation.decision', 'awaited');
         $this->assertDatabaseHas('interview_evaluation_rounds', [
             'round_type' => 'management',
-            'status' => 'pass',
-            'remarks' => 'Proceeding after the technical round was placed on hold.',
+            'status' => 'awaited',
+            'remarks' => 'Management review is awaited after the technical round was placed on hold.',
+        ], 'tenant');
+        $this->assertDatabaseHas('interview_schedules', [
+            'id' => $managementSchedule->id,
+            'status' => 'completed',
+            'round_status' => 'awaited',
+        ], 'tenant');
+        $this->assertDatabaseHas('job_applications', [
+            'id' => $context['application']->id,
+            'application_status' => 'interview',
+            'current_stage' => 'interview',
         ], 'tenant');
     }
 

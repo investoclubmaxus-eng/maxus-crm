@@ -1,16 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     ArrowLeft,
     Award,
     Ban,
-    Briefcase,
     Building2,
     Calendar,
     CheckCircle2,
     Clock,
-    FileText,
     FolderTree,
-    Layers,
     Link as LinkIcon,
     Loader2,
     Pencil,
@@ -131,7 +128,7 @@ export default function ViewGrade({ navigateTo, gradeId, company }) {
 
         const confirmed = await sweetAlert.confirm(
             "Delete Grade?",
-            `Are you sure you want to permanently delete "${grade.name}" (${grade.grade_code})? Any assigned designations will be detached.`,
+            `Are you sure you want to permanently delete "${grade.name}" (${grade.grade_code})? This action cannot be undone.`,
             "Yes, Delete Grade"
         );
 
@@ -157,30 +154,6 @@ export default function ViewGrade({ navigateTo, gradeId, company }) {
             setIsDeleting(false);
         }
     };
-
-    // Group assigned designations department-wise
-    const groupedDesignations = useMemo(() => {
-        if (!grade?.designations) return [];
-
-        const groups = {};
-        grade.designations.forEach((desig) => {
-            const deptId = desig.department_id || "unassigned";
-            const deptName = desig.department?.name || "General / Unassigned";
-            const deptCode = desig.department?.department_code || "GEN";
-
-            if (!groups[deptId]) {
-                groups[deptId] = {
-                    id: deptId,
-                    name: deptName,
-                    code: deptCode,
-                    items: [],
-                };
-            }
-            groups[deptId].items.push(desig);
-        });
-
-        return Object.values(groups);
-    }, [grade?.designations]);
 
     if (isLoading) {
         return (
@@ -214,8 +187,6 @@ export default function ViewGrade({ navigateTo, gradeId, company }) {
             </div>
         );
     }
-
-    const assignedCount = grade.designations?.length || 0;
 
     return (
         <div className="view-grade-page">
@@ -372,15 +343,6 @@ export default function ViewGrade({ navigateTo, gradeId, company }) {
 
                         <div className="view-grade-detail-item">
                             <span className="view-grade-detail-label">
-                                <Layers size={13} /> Total Assigned Designations
-                            </span>
-                            <span className="view-grade-detail-value">
-                                {assignedCount} {assignedCount === 1 ? "designation" : "designations"}
-                            </span>
-                        </div>
-
-                        <div className="view-grade-detail-item">
-                            <span className="view-grade-detail-label">
                                 <Calendar size={13} /> Created At
                             </span>
                             <span className="view-grade-detail-value">
@@ -406,76 +368,6 @@ export default function ViewGrade({ navigateTo, gradeId, company }) {
                             {grade.description}
                         </div>
                     )}
-                </div>
-
-                {/* Assigned Designations Card (Department-Wise) */}
-                <div className="view-grade-card">
-                    <div className="view-grade-card-header">
-                        <h2>
-                            <Briefcase size={17} color="#1267e8" />
-                            Assigned Designations ({assignedCount})
-                        </h2>
-
-                        <button
-                            type="button"
-                            className="view-grade-btn edit"
-                            style={{ height: "32px", fontSize: "12px", padding: "0 12px" }}
-                            onClick={() => navigateTo(`/company/grades/${grade.id}/edit`)}
-                        >
-                            <Pencil size={13} />
-                            <span>Manage Mappings</span>
-                        </button>
-                    </div>
-
-                    <div className="view-grade-desig-section">
-                        {assignedCount === 0 ? (
-                            <div style={{ textAlign: "center", padding: "30px", color: "#64748b" }}>
-                                <p style={{ margin: "0 0 10px", fontWeight: 600 }}>
-                                    No designations currently assigned to this grade.
-                                </p>
-                                <button
-                                    type="button"
-                                    className="grades-add-button"
-                                    onClick={() => navigateTo(`/company/grades/${grade.id}/edit`)}
-                                    style={{ margin: "0 auto" }}
-                                >
-                                    <Pencil size={14} />
-                                    <span>Assign Designations Now</span>
-                                </button>
-                            </div>
-                        ) : (
-                            groupedDesignations.map((group) => (
-                                <div key={group.id} className="view-grade-desig-group">
-                                    <div className="view-grade-desig-dept-header">
-                                        <FolderTree size={15} color="#1267e8" />
-                                        <span>{group.name}</span>
-                                        <span className="grade-dept-badge">{group.code}</span>
-                                        <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 400 }}>
-                                            ({group.items.length} mapped)
-                                        </span>
-                                    </div>
-
-                                    <div className="view-grade-desig-grid">
-                                        {group.items.map((desig) => (
-                                            <div key={desig.id} className="view-grade-desig-card">
-                                                <div className="view-grade-desig-icon">
-                                                    <Briefcase size={18} />
-                                                </div>
-                                                <div className="view-grade-desig-info">
-                                                    <div className="view-grade-desig-name">
-                                                        {desig.name}
-                                                    </div>
-                                                    <div className="view-grade-desig-meta">
-                                                        {desig.designation_code}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
                 </div>
             </div>
         </div>

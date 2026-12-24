@@ -187,6 +187,11 @@ class JobApplication extends Model
         return $this->hasMany(HiringApproval::class, 'application_id')->orderByDesc('id');
     }
 
+    public function candidateLoiSubmissions(): HasMany
+    {
+        return $this->hasMany(CandidateLoiSubmission::class, 'application_id');
+    }
+
     /**
      * Round transitions and reschedule audit history.
      */

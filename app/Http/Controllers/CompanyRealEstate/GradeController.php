@@ -147,20 +147,10 @@ class GradeController extends Controller
         $company = $this->resolveCompany($request);
         $companyId = $company ? $company->id : ($request->query('company_id') ?? $request->header('X-Company-Id'));
 
-        // Determine fully-qualified pivot and designations table for cross-DB queries
-        $tenantDb = config('database.connections.tenant.database');
-        $landlordDb = config('database.connections.landlord.database');
-        $pivotTable = $tenantDb ? "{$tenantDb}.grade_designations" : 'grade_designations';
-        $desigTable = $landlordDb ? "{$landlordDb}.designations" : 'designations';
-
         $query = Grade::with([
             'department:id,name,department_code',
             'company:id,name,code',
-            'designations' => function ($q) {
-                $q->select('designations.id', 'designations.name', 'designations.designation_code', 'designations.department_id')
-                    ->with('department:id,name,department_code');
-            },
-        ])->withCount('designations');
+        ]);
 
         if (! empty($companyId)) {
             $query->where('company_id', $companyId);
@@ -168,17 +158,10 @@ class GradeController extends Controller
 
         if ($search !== '') {
             $term = '%'.strtolower($search).'%';
-            $query->where(function ($q) use ($term, $pivotTable, $desigTable) {
+            $query->where(function ($q) use ($term) {
                 $q->whereRaw('LOWER(grade_name) LIKE ?', [$term])
                     ->orWhereRaw('LOWER(grade_code) LIKE ?', [$term])
-                    ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$term])
-                    ->orWhereIn('id', function ($sub) use ($term, $pivotTable, $desigTable) {
-                        $sub->select('gd.grade_id')
-                            ->from("{$pivotTable} as gd")
-                            ->join("{$desigTable} as d", 'd.id', '=', 'gd.designation_id')
-                            ->whereRaw('LOWER(d.name) LIKE ?', [$term])
-                            ->orWhereRaw('LOWER(d.designation_code) LIKE ?', [$term]);
-                    });
+                    ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$term]);
             });
         }
 
@@ -187,16 +170,7 @@ class GradeController extends Controller
         }
 
         if (! empty($departmentId) && $departmentId !== 'all') {
-            $deptId = (int) $departmentId;
-            $query->where(function ($q) use ($deptId, $pivotTable, $desigTable) {
-                $q->where('department_id', $deptId)
-                    ->orWhereIn('id', function ($sub) use ($deptId, $pivotTable, $desigTable) {
-                        $sub->select('gd.grade_id')
-                            ->from("{$pivotTable} as gd")
-                            ->join("{$desigTable} as d", 'd.id', '=', 'gd.designation_id')
-                            ->where('d.department_id', $deptId);
-                    });
-            });
+            $query->where('department_id', (int) $departmentId);
         }
 
         // Calculate stats scoped to company
@@ -255,23 +229,14 @@ class GradeController extends Controller
         // Map name to grade_name
         $validated['grade_name'] = $validated['grade_name'] ?? $validated['name'] ?? '';
 
-        $designationIds = $validated['designation_ids'] ?? [];
-        unset($validated['designation_ids'], $validated['slug'], $validated['name']);
+        unset($validated['slug'], $validated['name']);
 
         $grade = Grade::create($validated);
-
-        if (! empty($designationIds)) {
-            $grade->designations()->sync($designationIds);
-        }
 
         $grade->load([
             'department:id,name,department_code',
             'company:id,name,code',
-            'designations' => function ($q) {
-                $q->select('designations.id', 'designations.name', 'designations.designation_code', 'designations.department_id')
-                    ->with('department:id,name,department_code');
-            },
-        ])->loadCount('designations');
+        ]);
 
         return response()->json([
             'success' => true,
@@ -290,11 +255,7 @@ class GradeController extends Controller
         $grade = Grade::with([
             'department:id,name,department_code',
             'company:id,name,code',
-            'designations' => function ($q) {
-                $q->select('designations.id', 'designations.name', 'designations.designation_code', 'designations.department_id', 'designations.status')
-                    ->with('department:id,name,department_code');
-            },
-        ])->withCount('designations')->findOrFail($id);
+        ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
@@ -327,23 +288,14 @@ class GradeController extends Controller
             $validated['grade_name'] = $validated['grade_name'] ?? $validated['name'];
         }
 
-        $designationIds = $validated['designation_ids'] ?? null;
-        unset($validated['designation_ids'], $validated['slug'], $validated['name']);
+        unset($validated['slug'], $validated['name']);
 
         $grade->update($validated);
-
-        if ($designationIds !== null) {
-            $grade->designations()->sync($designationIds);
-        }
 
         $grade->load([
             'department:id,name,department_code',
             'company:id,name,code',
-            'designations' => function ($q) {
-                $q->select('designations.id', 'designations.name', 'designations.designation_code', 'designations.department_id')
-                    ->with('department:id,name,department_code');
-            },
-        ])->loadCount('designations');
+        ]);
 
         return response()->json([
             'success' => true,
@@ -381,7 +333,6 @@ class GradeController extends Controller
         $this->resolveCompany($request);
         $grade = Grade::findOrFail($id);
 
-        $grade->designations()->detach();
         $grade->delete();
 
         return response()->json([

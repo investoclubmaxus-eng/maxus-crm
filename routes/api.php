@@ -1,12 +1,16 @@
 <?php
 
 use App\Http\Controllers\CompanyRealEstate\BranchController;
+use App\Http\Controllers\CompanyRealEstate\CandidateController;
 use App\Http\Controllers\CompanyRealEstate\DepartmentController;
 use App\Http\Controllers\CompanyRealEstate\DesignationController;
+use App\Http\Controllers\CompanyRealEstate\EmployeeAuthController;
+use App\Http\Controllers\CompanyRealEstate\EmployeeCodeSettingsController;
 use App\Http\Controllers\CompanyRealEstate\GradeController;
 use App\Http\Controllers\CompanyRealEstate\HiringWorkflowController;
 use App\Http\Controllers\CompanyRealEstate\InterviewScheduleController;
 use App\Http\Controllers\CompanyRealEstate\JobApplicationController;
+use App\Http\Controllers\CompanyRealEstate\OfferLetterTemplateController;
 use App\Http\Controllers\CompanyRealEstate\SubAdminController;
 use App\Http\Controllers\Superadmin\Admin\AdminController;
 use App\Http\Controllers\Superadmin\Auth\AuthController;
@@ -16,6 +20,21 @@ use App\Http\Controllers\Superadmin\Settings\SuperadminSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
+Route::middleware('employee.tenant')->prefix('employee')->group(function (): void {
+    Route::post('/login', [EmployeeAuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('employee.login');
+
+    Route::middleware('employee.auth')->group(function (): void {
+        Route::post('/change-password', [EmployeeAuthController::class, 'changePassword'])
+            ->middleware('throttle:employee-password-change')
+            ->name('employee.password.change');
+        Route::middleware('employee.password.changed')->group(function (): void {
+            Route::get('/me', [EmployeeAuthController::class, 'me'])->name('employee.me');
+        });
+        Route::post('/logout', [EmployeeAuthController::class, 'logout'])->name('employee.logout');
+    });
+});
 Route::get('/login-settings', [AuthController::class, 'loginSettings'])->name('auth.login-settings');
 Route::post('/login/2fa', [AuthController::class, 'verifyLoginTwoFactor'])->name('auth.login.2fa');
 Route::post('/select-company', [AuthController::class, 'selectCompany'])->name('auth.select-company');
@@ -198,6 +217,34 @@ Route::get('/company/hiring-process/applications-document/{id}', [JobApplication
 
 // Company Real Estate / Tenant Branches Routes
 Route::middleware('auth:sanctum')->prefix('company')->group(function () {
+    Route::get('/employee-code-settings', [EmployeeCodeSettingsController::class, 'show'])
+        ->name('company.employee-code-settings.show');
+    Route::put('/employee-code-settings', [EmployeeCodeSettingsController::class, 'update'])
+        ->name('company.employee-code-settings.update');
+
+    // Candidate Management
+    Route::get('/employees', [CandidateController::class, 'employees'])->name('company.employees.index');
+    Route::get('/employees/{employeeId}', [CandidateController::class, 'employeeDetails'])->name('company.employees.show');
+    Route::patch('/employees/{employeeId}/status', [CandidateController::class, 'updateEmployeeStatus'])->name('company.employees.status');
+    Route::post('/employees/{employeeId}/approval/send-otp', [CandidateController::class, 'sendEmployeeApprovalOtp'])->name('company.employees.approval.send-otp');
+    Route::post('/employees/{employeeId}/approval/verify', [CandidateController::class, 'verifyEmployeeApprovalOtp'])->name('company.employees.approval.verify');
+    Route::post('/employees/{employeeId}/documents/additional', [CandidateController::class, 'uploadEmployeeAdditionalDocument'])->name('company.employees.documents.additional');
+    Route::delete('/employees/{employeeId}/documents/{documentId}', [CandidateController::class, 'deleteEmployeeDocument'])->name('company.employees.documents.delete');
+    Route::patch('/employees/{employeeId}', [CandidateController::class, 'updateEmployeeDetails'])->name('company.employees.update');
+    Route::get('/employees/{employeeId}/documents/{documentId}/{action}', [CandidateController::class, 'employeeDocument'])
+        ->whereIn('action', ['view', 'download'])
+        ->name('company.employees.documents');
+    Route::get('/candidates', [CandidateController::class, 'index'])->name('company.candidates.index');
+    Route::get('/candidates/offers/{offerLetterId}/create', [CandidateController::class, 'createContext'])->name('company.candidates.create');
+    Route::get('/candidates/offers/{offerLetterId}/offer-letter/{action}', [CandidateController::class, 'offerPdfForOffer'])
+        ->whereIn('action', ['view', 'download'])
+        ->name('company.candidates.offer-letter.for-offer');
+    Route::post('/candidates', [CandidateController::class, 'store'])->name('company.candidates.store');
+    Route::patch('/candidates/{candidateId}', [CandidateController::class, 'update'])->name('company.candidates.update');
+    Route::get('/candidates/{candidateId}', [CandidateController::class, 'show'])->name('company.candidates.show');
+    Route::get('/candidates/{candidateId}/offer-letter/{action}', [CandidateController::class, 'offerPdf'])
+        ->whereIn('action', ['view', 'download'])
+        ->name('company.candidates.offer-letter');
     // Branches APIs
     Route::get('/branches', [BranchController::class, 'index'])->name('company.branches.index');
     Route::post('/branches-store', [BranchController::class, 'store'])->name('company.branches.store');
@@ -258,6 +305,49 @@ Route::middleware('auth:sanctum')->prefix('company')->group(function () {
     Route::patch('/hiring-process/applications-status/{id}', [JobApplicationController::class, 'updateStatus'])->name('company.hiring-process.applications.status');
     Route::delete('/hiring-process/applications-destroy/{id}', [JobApplicationController::class, 'destroy'])->name('company.hiring-process.applications.destroy');
 
+    // Hiring Process - Offer Letter Template Management
+    Route::get('/hiring-process/offer-letter-templates', [OfferLetterTemplateController::class, 'index'])
+        ->name('company.hiring-process.offer-letter-templates.index');
+    Route::post('/hiring-process/offer-letter-templates', [OfferLetterTemplateController::class, 'store'])
+        ->name('company.hiring-process.offer-letter-templates.store');
+    Route::get('/hiring-process/offer-letter-templates/{templateId}', [OfferLetterTemplateController::class, 'show'])
+        ->whereNumber('templateId')
+        ->name('company.hiring-process.offer-letter-templates.show');
+    Route::put('/hiring-process/offer-letter-templates/{templateId}', [OfferLetterTemplateController::class, 'update'])
+        ->whereNumber('templateId')
+        ->name('company.hiring-process.offer-letter-templates.update');
+    Route::patch('/hiring-process/offer-letter-templates/{templateId}/status', [OfferLetterTemplateController::class, 'updateStatus'])
+        ->whereNumber('templateId')
+        ->name('company.hiring-process.offer-letter-templates.status');
+    Route::get('/hiring-process/offer-letter-templates/{templateId}/history', [OfferLetterTemplateController::class, 'history'])
+        ->whereNumber('templateId')
+        ->name('company.hiring-process.offer-letter-templates.history');
+    Route::get('/hiring-process/offer-letter-templates/{templateId}/sample-pdf', [OfferLetterTemplateController::class, 'samplePdf'])
+        ->whereNumber('templateId')
+        ->name('company.hiring-process.offer-letter-templates.sample-pdf');
+
+    // Hiring Process - Background Verification
+    Route::get('/hiring-process/bgv', [HiringWorkflowController::class, 'bgvIndex'])->name('company.hiring-process.bgv.index');
+    Route::get('/hiring-process/bgv/{caseId}', [HiringWorkflowController::class, 'bgvShow'])->name('company.hiring-process.bgv.show');
+    Route::patch('/hiring-process/bgv/{caseId}/status', [HiringWorkflowController::class, 'updateBgvStatus'])->name('company.hiring-process.bgv.status');
+    Route::post('/hiring-process/bgv/{caseId}/senior-hr-permission', [HiringWorkflowController::class, 'requestSeniorHrBgvPermission'])->name('company.hiring-process.bgv.senior-hr-permission');
+    Route::post('/hiring-process/bgv/{caseId}/document-requests', [HiringWorkflowController::class, 'requestBgvDocuments'])->name('company.hiring-process.bgv.document-requests.store');
+    Route::patch('/hiring-process/bgv/{caseId}/checks/{checkId}', [HiringWorkflowController::class, 'updateBgvCheckStatus'])->name('company.hiring-process.bgv.checks.status');
+    Route::patch('/hiring-process/bgv/{caseId}/documents/{documentId}/verification', [HiringWorkflowController::class, 'reviewBgvDocument'])->name('company.hiring-process.bgv.documents.verification');
+    Route::post('/hiring-process/bgv/approvals/{approvalId}/resend-loi', [HiringWorkflowController::class, 'resendBgvLoi'])->name('company.hiring-process.bgv.approvals.resend-loi');
+    Route::get('/hiring-process/bgv/approvals/{approvalId}/offer-letter/preview', [HiringWorkflowController::class, 'previewBgvOfferLetter'])->name('company.hiring-process.bgv.approvals.offer-letter.preview');
+    Route::post('/hiring-process/bgv/approvals/{approvalId}/offer-letter/send', [HiringWorkflowController::class, 'sendBgvOfferLetter'])->name('company.hiring-process.bgv.approvals.offer-letter.send');
+    Route::post('/hiring-process/bgv/approvals/{approvalId}/offer-letter/resend', [HiringWorkflowController::class, 'resendBgvOfferLetter'])->name('company.hiring-process.bgv.approvals.offer-letter.resend');
+    Route::get('/hiring-process/bgv/approvals/{approvalId}/offer-letter/history', [HiringWorkflowController::class, 'bgvOfferLetterHistory'])
+        ->whereNumber('approvalId')
+        ->name('company.hiring-process.bgv.approvals.offer-letter.history');
+    Route::get('/hiring-process/bgv/approvals/{approvalId}/offer-letter/{offerLetterId}/view', [HiringWorkflowController::class, 'viewBgvOfferLetterPdf'])
+        ->whereNumber(['approvalId', 'offerLetterId'])
+        ->name('company.hiring-process.bgv.approvals.offer-letter.view');
+    Route::get('/hiring-process/bgv/approvals/{approvalId}/offer-letter/{offerLetterId}/download', [HiringWorkflowController::class, 'downloadBgvOfferLetterPdf'])
+        ->whereNumber(['approvalId', 'offerLetterId'])
+        ->name('company.hiring-process.bgv.approvals.offer-letter.download');
+
     // Hiring Process - Interview Schedules & Evaluations APIs
     Route::get('/hiring-process/interviews', [InterviewScheduleController::class, 'index'])->name('company.hiring-process.interviews.index');
     Route::get('/hiring-process/interviews/stats', [InterviewScheduleController::class, 'stats'])->name('company.hiring-process.interviews.stats');
@@ -278,6 +368,8 @@ Route::middleware('auth:sanctum')->prefix('company')->group(function () {
     Route::post('/hiring-process/applications/{applicationId}/loi-approvals/{approvalId}/send', [HiringWorkflowController::class, 'sendFinalOffer'])->name('company.hiring-process.loi-approvals.send');
     Route::patch('/hiring-process/applications/{applicationId}/documents/{documentId}/verification', [HiringWorkflowController::class, 'verifyCandidateDocument'])->name('company.hiring-process.documents.verify');
     Route::get('/hiring-process/documents/{documentId}/download', [HiringWorkflowController::class, 'downloadCandidateDocument'])->name('company.hiring-process.documents.download');
+    Route::patch('/hiring-process/applications/{applicationId}/loi-submissions/{submissionId}/identity-verification', [HiringWorkflowController::class, 'reviewCandidateIdentityDocument'])->name('company.hiring-process.loi-submissions.identity-verification');
+    Route::get('/hiring-process/applications/{applicationId}/loi-submissions/{submissionId}/documents/{documentId}/download', [HiringWorkflowController::class, 'downloadCandidateLoiDocument'])->name('company.hiring-process.loi-submissions.documents.download');
 });
 
 Route::middleware('throttle:10,1')->group(function (): void {

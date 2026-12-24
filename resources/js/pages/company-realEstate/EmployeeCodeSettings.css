@@ -1,0 +1,220 @@
+.employee-code-settings-page {
+    width: 100%;
+    padding: 0 0 36px;
+    color: #0f172a;
+}
+
+.employee-code-settings-header,
+.employee-code-settings-title,
+.employee-code-settings-card-heading,
+.employee-code-settings-form,
+.employee-code-settings-save,
+.employee-code-settings-alert {
+    display: flex;
+    align-items: center;
+}
+
+.employee-code-settings-header {
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.employee-code-settings-title {
+    gap: 13px;
+}
+
+.employee-code-settings-icon {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    color: #102f5b;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+}
+
+.employee-code-settings-title h1,
+.employee-code-settings-card-heading h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.employee-code-settings-title p,
+.employee-code-settings-card-heading p,
+.employee-code-settings-note p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.employee-code-settings-card,
+.employee-code-settings-note {
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.employee-code-settings-card-heading {
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.employee-code-settings-card-heading h2 {
+    font-size: 16px;
+}
+
+.employee-code-settings-status {
+    padding: 4px 9px;
+    color: #166534;
+    background: #dcfce7;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.employee-code-settings-form {
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.employee-code-settings-input-group {
+    display: grid;
+    flex: 1 1 250px;
+    gap: 7px;
+}
+
+.employee-code-settings-input-group label,
+.employee-code-settings-preview span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.employee-code-settings-input-group input {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.employee-code-settings-input-group input:focus {
+    border-color: #3b82f6;
+    outline: 2px solid #dbeafe;
+}
+
+.employee-code-settings-input-group small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.employee-code-settings-preview {
+    display: grid;
+    min-width: 150px;
+    gap: 6px;
+    align-content: center;
+    padding: 11px 14px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+}
+
+.employee-code-settings-preview strong {
+    color: #102f5b;
+    font-size: 19px;
+    letter-spacing: 0.03em;
+}
+
+.employee-code-settings-save {
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 17px;
+    color: #ffffff;
+    background: #102f5b;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.employee-code-settings-save:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.employee-code-settings-note {
+    margin-top: 16px;
+    padding: 15px 18px;
+}
+
+.employee-code-settings-note strong {
+    color: #334155;
+    font-size: 13px;
+}
+
+.employee-code-settings-alert {
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border: 1px solid;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.employee-code-settings-alert.is-error {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.employee-code-settings-alert.is-success {
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.employee-code-settings-loading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 70px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.employee-code-settings-spinner {
+    animation: employee-code-settings-spin 1s linear infinite;
+}
+
+@keyframes employee-code-settings-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 640px) {
+    .employee-code-settings-card {
+        padding: 16px;
+    }
+
+    .employee-code-settings-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .employee-code-settings-preview {
+        min-width: 0;
+    }
+}

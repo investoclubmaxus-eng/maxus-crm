@@ -6,11 +6,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 class HiringApproval extends Model
 {
     use HasFactory, UsesTenantConnection;
+
+    public const CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS = 48;
+
+    public const OFFER_LETTER_WINDOW_DAYS = 10;
+
+    public const OFFER_LETTER_SEND_WINDOW_DAYS = 4;
 
     protected $table = 'hiring_approvals';
 
@@ -23,8 +30,11 @@ class HiringApproval extends Model
         'proposed_ctc',
         'currency',
         'proposed_joining_date',
-        'employment_type',
         'work_location',
+        'stipend_amount',
+        'stipend_period',
+        'internship_duration',
+        'reporting_manager',
         'status', // pending, approved, rejected, cancelled
         'approval_token',
         'approval_token_expires_at',
@@ -59,6 +69,14 @@ class HiringApproval extends Model
         'department_instructions_snapshot',
         'submission_deadline_days_snapshot',
         'hr_contact_email_snapshot',
+        'offer_letter_requested_at',
+        'offer_letter_sent_at',
+        'offer_letter_sent_by',
+        'offer_letter_sent_by_name',
+        'offer_letter_email_status',
+        'offer_letter_failed_at',
+        'offer_letter_error',
+        'offer_letter_reference',
     ];
 
     protected $hidden = [
@@ -68,6 +86,7 @@ class HiringApproval extends Model
 
     protected $casts = [
         'proposed_ctc' => 'decimal:2',
+        'stipend_amount' => 'decimal:2',
         'proposed_joining_date' => 'date',
         'approved_ctc' => 'decimal:2',
         'approved_joining_date' => 'date',
@@ -84,6 +103,10 @@ class HiringApproval extends Model
         'loi_sent_at' => 'datetime',
         'loi_sent_by' => 'integer',
         'loi_send_failed_at' => 'datetime',
+        'offer_letter_requested_at' => 'datetime',
+        'offer_letter_sent_at' => 'datetime',
+        'offer_letter_sent_by' => 'integer',
+        'offer_letter_failed_at' => 'datetime',
         'application_id' => 'integer',
         'company_id' => 'integer',
         'branch_id' => 'integer',
@@ -123,5 +146,15 @@ class HiringApproval extends Model
     public function emailLogs(): HasMany
     {
         return $this->hasMany(HiringWorkflowEmailLog::class, 'hiring_approval_id');
+    }
+
+    public function candidateLoiSubmission(): HasOne
+    {
+        return $this->hasOne(CandidateLoiSubmission::class, 'hiring_approval_id');
+    }
+
+    public function candidateOfferLetters(): HasMany
+    {
+        return $this->hasMany(CandidateOfferLetter::class, 'hiring_approval_id')->orderByDesc('id');
     }
 }

@@ -242,7 +242,7 @@ export default function ManagementEvaluationPage() {
                     <div className="management-detail-grid">
                         <div><span>Interviewer</span><strong>{management.evaluator_name || evaluation.schedule?.interviewer_name || "—"}</strong></div>
                         <div><span>Interview Date</span><strong>{formatDate(evaluation.schedule?.scheduled_at)}</strong></div>
-                        <div><span>Submitted at</span><strong>{formatDate(management.submitted_at)}</strong></div>
+                        <div><span>Evaluated at</span><strong>{formatDate(management.submitted_at)}</strong></div>
                     </div>
                     <label className="management-remarks-label" htmlFor="management-remarks">
                         Overall Management Remarks <span>*</span>
@@ -267,6 +267,9 @@ export default function ManagementEvaluationPage() {
                             </button>
                             <button type="button" className="hold" disabled={submitting} onClick={() => submitDecision("on_hold")}>
                                 {submitting ? "Submitting..." : "On Hold"}
+                            </button>
+                            <button type="button" className="awaited" disabled={submitting} onClick={() => submitDecision("awaited")}>
+                                {submitting ? "Submitting..." : "Awaited"}
                             </button>
                             <button type="button" className="pass" disabled={submitting} onClick={() => submitDecision("pass")}>
                                 {submitting ? "Submitting..." : "Pass"}

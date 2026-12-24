@@ -23,8 +23,34 @@ class StoreLoiPermissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'proposed_ctc' => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'proposed_ctc' => [
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:9999999999.99',
+            ],
             'proposed_joining_date' => ['required', 'date', 'after_or_equal:today'],
+            'stipend_amount' => [
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:9999999999.99',
+            ],
+            'stipend_period' => [
+                'nullable',
+                'string',
+                'in:month,week,day',
+            ],
+            'internship_duration' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+            'reporting_manager' => [
+                'nullable',
+                'string',
+                'max:150',
+            ],
             'compensation_details' => ['nullable', 'string', 'max:10000'],
             'request_remarks' => ['nullable', 'string', 'max:5000'],
         ];

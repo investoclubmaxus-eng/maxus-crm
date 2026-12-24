@@ -55,6 +55,9 @@ api.interceptors.request.use(
         if (activeCompany?.id && !config.headers["X-Company-Id"]) {
             config.headers["X-Company-Id"] = String(activeCompany.id);
         }
+        if (activeCompany?.code && !config.headers["X-Company-Code"]) {
+            config.headers["X-Company-Code"] = String(activeCompany.code);
+        }
 
         return config;
     },

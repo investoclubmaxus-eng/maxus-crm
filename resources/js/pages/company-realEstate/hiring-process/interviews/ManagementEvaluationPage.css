@@ -236,6 +236,11 @@
     color: #92400e;
 }
 
+.management-result-badge.awaited {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
 .management-answer-list {
     display: grid;
     gap: 10px;
@@ -362,6 +367,10 @@
 
 .management-decision-actions .hold {
     background: #b45309;
+}
+
+.management-decision-actions .awaited {
+    background: #4f46e5;
 }
 
 .management-decision-actions .pass {

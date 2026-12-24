@@ -24,7 +24,7 @@ class StoreManagementEvaluationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'decision' => ['required', 'string', Rule::in(['pass', 'on_hold', 'reject'])],
+            'decision' => ['required', 'string', Rule::in(['pass', 'on_hold', 'awaited', 'reject'])],
             'remarks' => ['required', 'string', 'min:1', 'max:5000'],
             'candidate_suitability' => ['nullable', 'string', 'max:5000'],
             'strengths' => ['nullable', 'string', 'max:5000'],

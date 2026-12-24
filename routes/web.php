@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\CompanyRealEstate\CandidateEmploymentFormController;
+use App\Http\Controllers\CompanyRealEstate\CandidateOfferLetterResponseController;
 use App\Http\Controllers\CompanyRealEstate\CandidateOnboardingDocumentController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +14,21 @@ Route::view('/profile/projects', 'app');
 Route::view('/system-settings/{setting?}', 'app')->where('setting', 'general|date-time|email-smtp|file-storage|maintenance|security|email-drafts');
 Route::view('/reset-password', 'app');
 Route::view('/hiring-approval/action', 'app');
+
+Route::get(
+    '/candidate-offer-letter/{company}/{token}',
+    [CandidateOfferLetterResponseController::class, 'show']
+)->whereNumber('company')
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-offer-letter.response.show');
+
+Route::post(
+    '/candidate-offer-letter/{company}/{token}',
+    [CandidateOfferLetterResponseController::class, 'store']
+)->middleware('throttle:10,1')
+    ->whereNumber('company')
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-offer-letter.response.store');
 
 Route::get(
     '/candidate-onboarding/{company}/{approval}/{token}',
@@ -28,6 +45,38 @@ Route::post(
     ->whereNumber(['company', 'approval'])
     ->where('token', '[A-Za-z0-9]+')
     ->name('candidate-onboarding.store');
+
+Route::post(
+    '/candidate-onboarding/{company}/{approval}/{token}/aadhaar-ocr',
+    [CandidateOnboardingDocumentController::class, 'scanAadhaarDocument']
+)->middleware(['signed', 'throttle:5,1'])
+    ->whereNumber(['company', 'approval'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-onboarding.aadhaar-ocr');
+
+Route::post(
+    '/candidate-onboarding/{company}/{approval}/{token}/pan-ocr',
+    [CandidateOnboardingDocumentController::class, 'scanPanDocument']
+)->middleware(['signed', 'throttle:5,1'])
+    ->whereNumber(['company', 'approval'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-onboarding.pan-ocr');
+
+Route::get(
+    '/candidate-employment-form/{company}/{employee}/{token}',
+    [CandidateEmploymentFormController::class, 'show']
+)->middleware('signed')
+    ->whereNumber(['company', 'employee'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-employment-form.show');
+
+Route::post(
+    '/candidate-employment-form/{company}/{employee}/{token}',
+    [CandidateEmploymentFormController::class, 'store']
+)->middleware(['signed', 'throttle:5,1'])
+    ->whereNumber(['company', 'employee'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('candidate-employment-form.store');
 
 /*
 |--------------------------------------------------------------------------

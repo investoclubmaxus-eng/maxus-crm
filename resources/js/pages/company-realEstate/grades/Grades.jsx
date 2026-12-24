@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
     Award,
     Ban,
-    Briefcase,
     Building2,
     CheckCircle2,
     ChevronDown,
@@ -10,7 +9,6 @@ import {
     ChevronRight,
     Eye,
     FolderTree,
-    Layers,
     Loader2,
     MoreVertical,
     Pencil,
@@ -269,7 +267,7 @@ export default function Grades({ navigateTo, company }) {
     const handleDeleteGrade = async (grade) => {
         const confirmed = await sweetAlert.confirm(
             "Delete Grade?",
-            `Are you sure you want to delete "${grade.name}" (${grade.grade_code})? Any mapped designations will be unlinked.`,
+            `Are you sure you want to delete "${grade.name}" (${grade.grade_code})? This action cannot be undone.`,
             "Yes, Delete Grade"
         );
 
@@ -296,12 +294,6 @@ export default function Grades({ navigateTo, company }) {
     const hasActiveFilters = Boolean(search) || statusFilter !== "all" || departmentFilter !== "all";
     const openMenuGrade = grades.find((g) => g.id === openMenuId);
 
-    // Total mapped designations in view
-    const totalAssignedDesignations = grades.reduce(
-        (sum, g) => sum + (g.designations_count || g.designations?.length || 0),
-        0
-    );
-
     return (
         <div className="grades-page">
             {/* Header */}
@@ -327,7 +319,7 @@ export default function Grades({ navigateTo, company }) {
                         <div>
                             <h1>Job Grades & Levels</h1>
                             <p>
-                                Define corporate grade bands, career levels, and map multiple designations department-wise.
+                                Manage grade bands and career levels by department.
                             </p>
                         </div>
                     </div>
@@ -375,15 +367,6 @@ export default function Grades({ navigateTo, company }) {
                     </div>
                 </div>
 
-                <div className="grades-stat-card">
-                    <div className="grades-stat-icon-wrapper purple">
-                        <Briefcase size={22} />
-                    </div>
-                    <div className="grades-stat-info">
-                        <div className="grades-stat-label">Mapped Designations</div>
-                        <div className="grades-stat-value">{totalAssignedDesignations}</div>
-                    </div>
-                </div>
             </div>
 
             {/* Main Card */}
@@ -395,7 +378,7 @@ export default function Grades({ navigateTo, company }) {
                         <input
                             type="text"
                             className="grades-search-input"
-                            placeholder="Search by grade name, code, designation..."
+                            placeholder="Search by grade name or code..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -462,7 +445,6 @@ export default function Grades({ navigateTo, company }) {
                                 <th style={{ width: "120px" }}>Grade Code</th>
                                 <th>Grade Name</th>
                                 <th>Department</th>
-                                <th>Assigned Designations</th>
                                 <th style={{ width: "110px" }}>Status</th>
                                 <th style={{ width: "120px" }}>Created Date</th>
                                 <th style={{ width: "120px", textAlign: "right" }}>Actions</th>
@@ -471,7 +453,7 @@ export default function Grades({ navigateTo, company }) {
                         <tbody>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={7}>
+                                    <td colSpan={6}>
                                         <div className="grades-loading-state">
                                             <Loader2 size={32} className="grades-spinner" style={{ margin: "0 auto 10px", color: "#1267e8" }} />
                                             <p style={{ margin: 0 }}>Loading grades...</p>
@@ -480,7 +462,7 @@ export default function Grades({ navigateTo, company }) {
                                 </tr>
                             ) : grades.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7}>
+                                    <td colSpan={6}>
                                         <div className="grades-empty-state">
                                             <div className="grades-empty-icon">
                                                 <Award size={28} />
@@ -489,7 +471,7 @@ export default function Grades({ navigateTo, company }) {
                                             <p>
                                                 {hasActiveFilters
                                                     ? "No grades match your search or filter criteria. Try resetting filters."
-                                                    : "Create your first corporate grade to group designations into career bands."}
+                                                    : "Create your first corporate grade to define an organizational level."}
                                             </p>
                                             {hasActiveFilters ? (
                                                 <button
@@ -517,10 +499,6 @@ export default function Grades({ navigateTo, company }) {
                                 </tr>
                             ) : (
                                 grades.map((grade) => {
-                                    const assignedList = grade.designations || [];
-                                    const visibleList = assignedList.slice(0, 3);
-                                    const extraCount = assignedList.length - 3;
-
                                     return (
                                         <tr key={grade.id}>
                                             {/* Code */}
@@ -531,12 +509,9 @@ export default function Grades({ navigateTo, company }) {
                                                 </span>
                                             </td>
 
-                                            {/* Name & Slug */}
+                                            {/* Name */}
                                             <td>
-                                                <div className="grade-name-cell">
-                                                    <span className="grade-primary-name">{grade.name}</span>
-                                                    <span className="grade-slug-text">/{grade.slug}</span>
-                                                </div>
+                                                <span className="grade-primary-name">{grade.name}</span>
                                             </td>
 
                                             {/* Department */}
@@ -548,34 +523,6 @@ export default function Grades({ navigateTo, company }) {
                                                     </span>
                                                 ) : (
                                                     <span style={{ color: "#94a3b8", fontSize: "12px" }}>— Cross-Department —</span>
-                                                )}
-                                            </td>
-
-                                            {/* Assigned Designations */}
-                                            <td>
-                                                {assignedList.length > 0 ? (
-                                                    <div className="grade-designations-chips">
-                                                        {visibleList.map((desig) => (
-                                                            <span
-                                                                key={desig.id}
-                                                                className="grade-desig-chip"
-                                                                title={`${desig.name} (${desig.designation_code})`}
-                                                            >
-                                                                <Briefcase size={10} color="#1267e8" />
-                                                                {desig.name}
-                                                            </span>
-                                                        ))}
-                                                        {extraCount > 0 && (
-                                                            <span
-                                                                className="grade-desig-chip more"
-                                                                title={assignedList.slice(3).map((d) => d.name).join(", ")}
-                                                            >
-                                                                +{extraCount} more
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="grade-no-desigs">No designations assigned</span>
                                                 )}
                                             </td>
 

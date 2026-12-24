@@ -66,16 +66,6 @@ class StoreGradeRequest extends FormRequest
                 Rule::in(['active', 'inactive']),
             ],
 
-            'designation_ids' => [
-                'required',
-                'array',
-                'min:1',
-            ],
-
-            'designation_ids.*' => [
-                'integer',
-                'exists:designations,id',
-            ],
         ];
     }
 
@@ -85,8 +75,6 @@ class StoreGradeRequest extends FormRequest
             'department_id.required' => 'Department is required.',
             'department_id.exists' => 'The selected department is invalid.',
             'name.required' => 'Grade name is required.',
-            'designation_ids.required' => 'Please assign at least one designation to this grade.',
-            'designation_ids.min' => 'Please assign at least one designation to this grade.',
         ];
     }
 }

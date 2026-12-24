@@ -14,11 +14,11 @@ class CompanyService
      */
     public function getAllCompanies()
     {
-        //dd("hello");
+        // dd("hello");
         return Company::with('creator')
             ->latest()
             ->get();
-            
+
     }
 
     /**
@@ -37,7 +37,7 @@ class CompanyService
     {
         return DB::transaction(function () use ($data, $logo) {
 
-            $company = new Company();
+            $company = new Company;
 
             $company->name = $data['name'];
             $company->code = $data['code'];
@@ -45,6 +45,10 @@ class CompanyService
             $company->phone = $this->formatPhoneForStorage($data['phone'] ?? null);
             $company->website = $data['website'] ?? null;
             $company->industry = $data['industry'] ?? null;
+            $company->database = $this->resolveDatabaseForIndustry(
+                $company->industry,
+                $data['database'] ?? null
+            );
 
             $company->address = $data['address'] ?? null;
             $company->city = $data['city'] ?? null;
@@ -95,6 +99,13 @@ class CompanyService
             $company->phone = $this->formatPhoneForStorage($data['phone'] ?? null);
             $company->website = $data['website'] ?? null;
             $company->industry = $data['industry'] ?? null;
+            if (array_key_exists('database', $data) || ! $company->database) {
+                $company->database = $this->resolveDatabaseForIndustry(
+                    $company->industry,
+                    $data['database'] ?? null,
+                    $company->id
+                ) ?? $company->database;
+            }
 
             $company->address = $data['address'] ?? null;
             $company->city = $data['city'] ?? null;
@@ -114,7 +125,7 @@ class CompanyService
             }
 
             if ($logo) {
-                if (!$removeLogo) {
+                if (! $removeLogo) {
                     $this->deleteLogo($company->logo_path);
                 }
 
@@ -155,6 +166,33 @@ class CompanyService
         });
     }
 
+    private function resolveDatabaseForIndustry(
+        ?string $industry,
+        ?string $explicitDatabase = null,
+        ?int $ignoreCompanyId = null
+    ): ?string {
+        $explicit = is_string($explicitDatabase) ? trim($explicitDatabase) : '';
+        if ($explicit !== '') {
+            return $explicit;
+        }
+
+        $normalizedIndustry = is_string($industry) ? trim($industry) : '';
+        if ($normalizedIndustry === '') {
+            return null;
+        }
+
+        $query = Company::query()
+            ->whereRaw('LOWER(industry) = ?', [strtolower($normalizedIndustry)])
+            ->whereNotNull('database')
+            ->where('database', '!=', '');
+
+        if ($ignoreCompanyId !== null) {
+            $query->whereKeyNot($ignoreCompanyId);
+        }
+
+        return $query->orderBy('id')->value('database');
+    }
+
     /**
      * Store company logo.
      *
@@ -176,7 +214,7 @@ class CompanyService
      */
     private function deleteLogo(?string $path): void
     {
-        if (!$path) {
+        if (! $path) {
             return;
         }
 

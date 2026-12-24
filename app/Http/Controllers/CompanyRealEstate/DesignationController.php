@@ -7,10 +7,14 @@ use App\Http\Requests\CompanyRealEstate\Designation\StoreDesignationRequest;
 use App\Http\Requests\CompanyRealEstate\Designation\UpdateDesignationRequest;
 use App\Models\Company;
 use App\Models\Designation;
+use App\Models\Grade;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DesignationController extends Controller
 {
@@ -20,7 +24,7 @@ class DesignationController extends Controller
     protected function resolveCompany(Request $request): ?Company
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
@@ -35,6 +39,8 @@ class DesignationController extends Controller
 
             if ($company) {
                 if ($isSuperAdmin) {
+                    $company->makeCurrent();
+
                     return $company;
                 }
 
@@ -43,6 +49,8 @@ class DesignationController extends Controller
                     ->exists();
 
                 if ($hasAccess) {
+                    $company->makeCurrent();
+
                     return $company;
                 }
             }
@@ -55,12 +63,17 @@ class DesignationController extends Controller
             ->first() ?? $user->companies()->first();
 
         if ($userCompany) {
+            $userCompany->makeCurrent();
+
             return $userCompany;
         }
 
         // Super Admin fallback to first active company
         if ($isSuperAdmin) {
-            return Company::where('status', 'active')->first() ?? Company::first();
+            $company = Company::where('status', 'active')->first() ?? Company::first();
+            $company?->makeCurrent();
+
+            return $company;
         }
 
         return null;
@@ -96,6 +109,7 @@ class DesignationController extends Controller
             if ($companyId) {
                 $q->where('company_id', $companyId);
             }
+
             return $q->exists();
         };
 
@@ -153,10 +167,10 @@ class DesignationController extends Controller
         $companyId = $company?->id;
 
         return response()->json([
-            'success'    => true,
-            'code'       => self::generateDesignationCode($companyId),
+            'success' => true,
+            'code' => self::generateDesignationCode($companyId),
             'company_id' => $companyId,
-            'industry'   => $company?->industry,
+            'industry' => $company?->industry,
         ]);
     }
 
@@ -178,48 +192,51 @@ class DesignationController extends Controller
             'company:id,name,code,industry',
         ]);
 
-        if (!empty($companyId)) {
+        if (! empty($companyId)) {
             $query->where('company_id', $companyId);
         }
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $term = '%' . strtolower($search) . '%';
+                $term = '%'.strtolower($search).'%';
                 $q->whereRaw('LOWER(name) LIKE ?', [$term])
-                  ->orWhereRaw('LOWER(designation_code) LIKE ?', [$term])
-                  ->orWhereRaw('LOWER(slug) LIKE ?', [$term])
-                  ->orWhereRaw('LOWER(COALESCE(industry, "")) LIKE ?', [$term])
-                  ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$term]);
+                    ->orWhereRaw('LOWER(designation_code) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(slug) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(industry, "")) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$term]);
             });
         }
 
-        if (!empty($status) && $status !== 'all') {
+        if (! empty($status) && $status !== 'all') {
             $query->where('status', $status);
         }
 
-        if (!empty($departmentId) && $departmentId !== 'all') {
+        if (! empty($departmentId) && $departmentId !== 'all') {
             $query->where('department_id', $departmentId);
         }
 
         $query->orderBy('id', 'desc');
 
         $designations = $query->paginate($perPage);
+        if ($company) {
+            $this->attachGradeAssignments($designations->getCollection());
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Designations retrieved successfully.',
-            'data'    => $designations->items(),
+            'data' => $designations->items(),
             'company' => $company ? [
-                'id'       => $company->id,
-                'name'     => $company->name,
-                'code'     => $company->code,
+                'id' => $company->id,
+                'name' => $company->name,
+                'code' => $company->code,
                 'industry' => $company->industry,
             ] : null,
             'pagination' => [
                 'current_page' => $designations->currentPage(),
-                'last_page'    => $designations->lastPage(),
-                'per_page'     => $designations->perPage(),
-                'total'        => $designations->total(),
+                'last_page' => $designations->lastPage(),
+                'per_page' => $designations->perPage(),
+                'total' => $designations->total(),
             ],
         ]);
     }
@@ -232,13 +249,14 @@ class DesignationController extends Controller
         $validated = $request->validated();
         $company = $this->resolveCompany($request);
 
-        if (!$company && $request->input('company_id')) {
+        if (! $company && $request->input('company_id')) {
             $company = Company::find($request->input('company_id'));
+            $company?->makeCurrent();
         }
 
         // Ensure authenticated company ID and industry are attached
         $companyId = $company ? $company->id : ($validated['company_id'] ?? null);
-        if (!$companyId && !empty($validated['company_id'])) {
+        if (! $companyId && ! empty($validated['company_id'])) {
             $companyId = (int) $validated['company_id'];
         }
         $validated['company_id'] = $companyId;
@@ -257,13 +275,22 @@ class DesignationController extends Controller
             $validated['slug'] = self::generateUniqueSlug($validated['name'], null, $companyId);
         }
 
+        $grade = $this->resolveGrade(
+            $company,
+            (int) $validated['department_id'],
+            (int) $validated['grade_id']
+        );
+        unset($validated['grade_id']);
+
         $designation = Designation::create($validated);
+        $this->syncGradeAssignment($designation->id, $grade->id);
         $designation->load(['department:id,name,department_code', 'company:id,name,code,industry']);
+        $this->attachGradeAssignments(collect([$designation]));
 
         return response()->json([
             'success' => true,
             'message' => 'Designation created successfully.',
-            'data'    => $designation,
+            'data' => $designation,
         ], 201);
     }
 
@@ -272,15 +299,22 @@ class DesignationController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
+        $company = $this->resolveCompany($request);
         $designation = Designation::with([
             'department:id,name,department_code',
             'company:id,name,code,industry',
         ])->findOrFail($id);
 
+        $company ??= $designation->company;
+        if ($company) {
+            $company->makeCurrent();
+            $this->attachGradeAssignments(collect([$designation]));
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Designation retrieved successfully.',
-            'data'    => $designation,
+            'data' => $designation,
         ]);
     }
 
@@ -295,7 +329,7 @@ class DesignationController extends Controller
         $validated = $request->validated();
 
         $companyId = $company ? $company->id : ($validated['company_id'] ?? $designation->company_id);
-        if (!empty($companyId)) {
+        if (! empty($companyId)) {
             $validated['company_id'] = $companyId;
         }
 
@@ -313,13 +347,23 @@ class DesignationController extends Controller
             $validated['slug'] = self::generateUniqueSlug($validated['name'], $id, $companyId);
         }
 
+        $company ??= $designation->company;
+        $grade = $this->resolveGrade(
+            $company,
+            (int) $validated['department_id'],
+            (int) $validated['grade_id']
+        );
+        unset($validated['grade_id']);
+
         $designation->update($validated);
+        $this->syncGradeAssignment($designation->id, $grade->id);
         $designation->load(['department:id,name,department_code', 'company:id,name,code,industry']);
+        $this->attachGradeAssignments(collect([$designation]));
 
         return response()->json([
             'success' => true,
             'message' => 'Designation updated successfully.',
-            'data'    => $designation,
+            'data' => $designation,
         ]);
     }
 
@@ -338,23 +382,115 @@ class DesignationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Designation status updated to ' . $validated['status'] . ' successfully.',
-            'data'    => $designation,
+            'message' => 'Designation status updated to '.$validated['status'].' successfully.',
+            'data' => $designation,
         ]);
     }
 
     /**
      * Remove the specified designation.
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $designation = Designation::findOrFail($id);
+        $company = $this->resolveCompany($request) ?? $designation->company;
 
         $designation->delete();
+        if ($company) {
+            $company->makeCurrent();
+            DB::connection('tenant')
+                ->table('grade_designations')
+                ->where('designation_id', $id)
+                ->delete();
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Designation deleted successfully.',
         ]);
+    }
+
+    /**
+     * Resolve a grade that belongs to the selected company and department.
+     */
+    private function resolveGrade(?Company $company, int $departmentId, int $gradeId): Grade
+    {
+        if (! $company) {
+            throw ValidationException::withMessages([
+                'grade_id' => ['Please select a grade from the active company.'],
+            ]);
+        }
+
+        $company->makeCurrent();
+
+        $grade = Grade::query()
+            ->where('company_id', $company->id)
+            ->where('department_id', $departmentId)
+            ->find($gradeId);
+
+        if (! $grade) {
+            throw ValidationException::withMessages([
+                'grade_id' => ['The selected grade does not belong to this company and department.'],
+            ]);
+        }
+
+        return $grade;
+    }
+
+    /**
+     * Store the single selected grade in the tenant-side pivot table.
+     */
+    private function syncGradeAssignment(int $designationId, int $gradeId): void
+    {
+        $connection = DB::connection('tenant');
+
+        $connection->transaction(function () use ($connection, $designationId, $gradeId): void {
+            $connection->table('grade_designations')
+                ->where('designation_id', $designationId)
+                ->delete();
+
+            $connection->table('grade_designations')->insert([
+                'grade_id' => $gradeId,
+                'designation_id' => $designationId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+    }
+
+    /**
+     * Attach grade data without joining landlord and tenant databases.
+     *
+     * @param  Collection<int, Designation>  $designations
+     */
+    private function attachGradeAssignments(Collection $designations): void
+    {
+        if ($designations->isEmpty()) {
+            return;
+        }
+
+        $assignments = DB::connection('tenant')
+            ->table('grade_designations')
+            ->whereIn('designation_id', $designations->pluck('id'))
+            ->orderByDesc('id')
+            ->get(['designation_id', 'grade_id'])
+            ->unique('designation_id');
+
+        $grades = Grade::query()
+            ->whereIn('id', $assignments->pluck('grade_id')->unique())
+            ->get(['id', 'grade_code', 'grade_name'])
+            ->keyBy('id');
+
+        $gradeIdsByDesignation = $assignments->pluck('grade_id', 'designation_id');
+
+        foreach ($designations as $designation) {
+            $grade = $grades->get($gradeIdsByDesignation->get($designation->id));
+
+            $designation->setAttribute('grade', $grade ? [
+                'id' => $grade->id,
+                'grade_code' => $grade->grade_code,
+                'grade_name' => $grade->grade_name,
+            ] : null);
+        }
     }
 }

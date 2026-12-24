@@ -22,7 +22,6 @@ import {
     Loader2,
     Mail,
     MapPin,
-    MoreVertical,
     PauseCircle,
     Phone,
     Plus,
@@ -46,6 +45,11 @@ import "./Interviews.css";
 const PAGE_SIZE = 15;
 const HR_RATING_POINTS = { 1: 1.4, 2: 1.7, 3: 2.0 };
 const HR_RATING_LABELS = { 1: "Average", 2: "Good", 3: "Excellent" };
+const INTERVIEW_EVALUATION_ROUNDS = [
+    { type: "written", label: "Round 1", name: "HR Evaluation" },
+    { type: "technical", label: "Round 2", name: "Technical Evaluation" },
+    { type: "final", label: "Round 3", name: "Management Evaluation" },
+];
 
 const getScheduleDeadlineHours = (schedule) =>
     schedule?.round_type === "technical" || schedule?.round_type === "final" ? 24 : 48;
@@ -121,6 +125,146 @@ const canOpenTechnicalEvaluation = (schedule) =>
 const canOpenManagementEvaluation = (schedule) =>
     canOpenRoundEvaluation(schedule, "final", "Management");
 
+const getEvaluationRoundLabel = (roundType) => {
+    if (roundType === "written") {
+        return "HR";
+    }
+
+    if (roundType === "technical") {
+        return "Technical";
+    }
+
+    return "Management";
+};
+
+const getRoundResultLabel = (result) => {
+    if (result === "pass") {
+        return "Pass";
+    }
+
+    if (result === "on_hold") {
+        return "On Hold";
+    }
+
+    if (result === "awaited") {
+        return "Awaited";
+    }
+
+    if (result === "fail" || result === "reject") {
+        return "Fail";
+    }
+
+    return null;
+};
+
+const getCandidateProgressSummary = (candidate) => {
+    const finalSchedule = candidate.rounds?.final;
+    const finalEvaluation = finalSchedule?.latest_evaluation;
+    const finalResult = getRoundResultLabel(finalEvaluation?.result)
+        || getRoundResultLabel(finalSchedule?.round_status);
+
+    if (finalResult) {
+        return {
+            type: finalResult === "Pass"
+                ? "pass"
+                : finalResult === "Fail"
+                    ? "fail"
+                    : finalResult === "Awaited"
+                        ? "awaited"
+                        : "on_hold",
+            round: "Round 3",
+            value: finalResult,
+        };
+    }
+
+    for (const [roundType, roundLabel] of [
+        ["technical", "Round 2"],
+        ["written", "Round 1"],
+    ]) {
+        const evaluation = candidate.rounds?.[roundType]?.latest_evaluation;
+
+        if (!evaluation) {
+            continue;
+        }
+
+        const score = Number(evaluation.score);
+        if (
+            evaluation.score !== null
+            && evaluation.score !== undefined
+            && evaluation.score !== ""
+            && Number.isFinite(score)
+        ) {
+            return {
+                type: "score",
+                round: "Score:",
+                value: score.toFixed(1),
+            };
+        }
+
+        const result = getRoundResultLabel(evaluation.result);
+        if (result) {
+            return {
+                type: result === "Pass" ? "pass" : result === "Fail" ? "fail" : "on_hold",
+                round: `${roundLabel} result`,
+                value: result,
+            };
+        }
+    }
+
+    return {
+        type: "empty",
+        round: "Evaluation",
+        value: "Not evaluated",
+    };
+};
+
+const isRoundEvaluated = (schedule) => Boolean(
+    schedule?.latest_evaluation || getRoundResultLabel(schedule?.round_status)
+);
+
+const hasUnevaluatedScheduledRound = (candidate) => {
+    const scheduledRounds = [
+        candidate?.rounds?.written,
+        candidate?.rounds?.technical,
+        candidate?.rounds?.final,
+    ].filter(Boolean);
+
+    if (scheduledRounds.length === 0) {
+        return true;
+    }
+
+    return scheduledRounds.some((schedule) => !isRoundEvaluated(schedule));
+};
+
+const getCandidateLoiStatus = (finalSchedule) => {
+    const finalResult = getRoundResultLabel(finalSchedule?.latest_evaluation?.result)
+        || getRoundResultLabel(finalSchedule?.round_status);
+
+    if (finalResult !== "Pass" && finalResult !== "On Hold" && finalResult !== "Awaited") {
+        return null;
+    }
+
+    const approval = finalSchedule?.latest_loi_approval;
+
+    if (approval?.loi_sent_at) {
+        return { label: "LOI", description: "LOI Sent", state: "sent", icon: "📩" };
+    }
+
+    if (approval?.status === "pending") {
+        return { label: "LOI", description: "LOI Pending", state: "pending", icon: "⏳" };
+    }
+
+    if (approval?.status === "rejected") {
+        return { label: "LOI", description: "LOI Rejected", state: "rejected", icon: "❌" };
+    }
+
+    if (approval?.status === "approved") {
+        return { label: "LOI", description: "LOI Approved", state: "approved", icon: "✅" };
+    }
+
+    return { label: "LOI", description: "LOI Awaited", state: "awaited", icon: "🕒" };
+};
+
 export default function Interviews({ navigateTo, company }) {
     const activeCompany = company || (() => {
         try {
@@ -158,6 +302,7 @@ export default function Interviews({ navigateTo, company }) {
     const [roundFilter, setRoundFilter] = useState("all");
     const [statusFilter, setStatusFilter] = useState("all");
     const [roundStatusFilter, setRoundStatusFilter] = useState("all");
+    const [pendingApprovalOnly, setPendingApprovalOnly] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [pagination, setPagination] = useState({
         current_page: 1,
@@ -169,6 +314,7 @@ export default function Interviews({ navigateTo, company }) {
     const [detailModalOpen, setDetailModalOpen] = useState(false);
     const [selectedDetailSchedule, setSelectedDetailSchedule] = useState(null);
     const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+    const [detailLoadError, setDetailLoadError] = useState("");
 
     // Evaluation Modal State
     const [evalModalOpen, setEvalModalOpen] = useState(false);
@@ -193,9 +339,6 @@ export default function Interviews({ navigateTo, company }) {
     const [mgmtEvalData, setMgmtEvalData] = useState(null);
     const [isLoadingMgmtEvaluation, setIsLoadingMgmtEvaluation] = useState(false);
     const [mgmtRemarks, setMgmtRemarks] = useState("");
-    const [openLoiMenuScheduleId, setOpenLoiMenuScheduleId] = useState(null);
-    const [loiMenuPosition, setLoiMenuPosition] = useState(null);
-    const loiActionMenuRef = useRef(null);
 
     // LOI Permission Request Modal State
     const [loiModalOpen, setLoiModalOpen] = useState(false);
@@ -204,6 +347,10 @@ export default function Interviews({ navigateTo, company }) {
     const [loiPreviousApprovals, setLoiPreviousApprovals] = useState([]);
     const [isLoadingLoiModal, setIsLoadingLoiModal] = useState(false);
     const [loiProposedCtc, setLoiProposedCtc] = useState("");
+    const [loiStipendAmount, setLoiStipendAmount] = useState("");
+    const [loiStipendPeriod, setLoiStipendPeriod] = useState("month");
+    const [loiInternshipDuration, setLoiInternshipDuration] = useState("");
+    const [loiReportingManager, setLoiReportingManager] = useState("");
     const [loiJoiningDate, setLoiJoiningDate] = useState("");
     const [showLoiDatePicker, setShowLoiDatePicker] = useState(false);
     const [loiCalendarMonth, setLoiCalendarMonth] = useState(() => {
@@ -213,6 +360,7 @@ export default function Interviews({ navigateTo, company }) {
     const [loiCompensationDetails, setLoiCompensationDetails] = useState("");
     const [loiRequestRemarks, setLoiRequestRemarks] = useState("");
     const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
+    const isInternLoi = String(loiCandidateData?.candidate?.employment_type || "").toLowerCase().includes("intern");
 
     // Final LOI Preview & Send Modal State
     const [loiPreviewModalOpen, setLoiPreviewModalOpen] = useState(false);
@@ -247,36 +395,6 @@ export default function Interviews({ navigateTo, company }) {
         return () => window.clearInterval(timer);
     }, []);
 
-    useEffect(() => {
-        if (openLoiMenuScheduleId === null) {
-            return undefined;
-        }
-
-        const closeMenu = () => setOpenLoiMenuScheduleId(null);
-        const handleOutsideClick = (event) => {
-            if (!loiActionMenuRef.current?.contains(event.target)) {
-                closeMenu();
-            }
-        };
-        const handleKeyDown = (event) => {
-            if (event.key === "Escape") {
-                closeMenu();
-            }
-        };
-
-        document.addEventListener("mousedown", handleOutsideClick);
-        document.addEventListener("keydown", handleKeyDown);
-        window.addEventListener("resize", closeMenu);
-        window.addEventListener("scroll", closeMenu, true);
-
-        return () => {
-            document.removeEventListener("mousedown", handleOutsideClick);
-            document.removeEventListener("keydown", handleKeyDown);
-            window.removeEventListener("resize", closeMenu);
-            window.removeEventListener("scroll", closeMenu, true);
-        };
-    }, [openLoiMenuScheduleId]);
-
     // Search debounce
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -298,6 +416,8 @@ export default function Interviews({ navigateTo, company }) {
                     ? "reject"
                     : latestResult === "on_hold"
                         ? "on_hold"
+                        : latestResult === "awaited"
+                            ? "awaited"
                         : "pending"
         );
         if (roundStatus === "pass") {
@@ -308,6 +428,9 @@ export default function Interviews({ navigateTo, company }) {
         }
         if (roundStatus === "on_hold") {
             return { text: "On Hold", type: "warning", isExpired: false, label: "On Hold" };
+        }
+        if (roundStatus === "awaited") {
+            return { text: "Awaited", type: "awaited", isExpired: false, label: "Awaited" };
         }
         if (schedule.is_expired || schedule.status === "expired" || roundStatus === "expired") {
             return { text: "0h left (Auto-Disabled)", type: "expired", isExpired: true, label: "Expired" };
@@ -352,16 +475,19 @@ export default function Interviews({ navigateTo, company }) {
     const handleOpenDetails = async (row) => {
         setSelectedDetailSchedule(row);
         setDetailModalOpen(true);
+        setDetailLoadError("");
         try {
             setIsLoadingDetail(true);
             const res = await api.get(`/company/hiring-process/interviews/${row.id}`, {
                 headers: getCompanyHeaders(),
             });
-            if (res.data?.success && res.data?.data) {
-                setSelectedDetailSchedule(res.data.data);
+            if (!res.data?.success || !res.data?.data) {
+                throw new Error("The interview details response was incomplete.");
             }
+            setSelectedDetailSchedule(res.data.data);
         } catch (err) {
             console.warn("Could not load full schedule details:", err);
+            setDetailLoadError("Unable to load interview and evaluation details. Please close and reopen this window to try again.");
         } finally {
             setIsLoadingDetail(false);
         }
@@ -385,6 +511,7 @@ export default function Interviews({ navigateTo, company }) {
             if (round !== "all") params.round_type = round;
             if (status !== "all") params.status = status;
             if (rStatus !== "all") params.round_status = rStatus;
+            if (pendingApprovalOnly) params.pending_approval = 1;
 
             const res = await api.get("/company/hiring-process/interviews", {
                 params,
@@ -406,7 +533,29 @@ export default function Interviews({ navigateTo, company }) {
 
     useEffect(() => {
         loadSchedules(currentPage, debouncedSearch, roundFilter, statusFilter, roundStatusFilter);
-    }, [currentPage, debouncedSearch, roundFilter, statusFilter, roundStatusFilter, activeCompany?.id]);
+    }, [currentPage, debouncedSearch, roundFilter, statusFilter, roundStatusFilter, pendingApprovalOnly, activeCompany?.id]);
+
+    const handleStatsCardFilter = (filter) => {
+        setCurrentPage(1);
+        setStatusFilter("all");
+        setRoundStatusFilter("all");
+
+        if (filter === "all") {
+            setRoundFilter("all");
+            setPendingApprovalOnly(false);
+            setSearch("");
+            return;
+        }
+
+        if (filter === "pending_approval") {
+            setRoundFilter("final");
+            setPendingApprovalOnly(true);
+            return;
+        }
+
+        setRoundFilter(filter);
+        setPendingApprovalOnly(false);
+    };
 
     // Open Evaluation Modal
     const handleOpenEvaluate = async (schedule) => {
@@ -414,11 +563,11 @@ export default function Interviews({ navigateTo, company }) {
             return;
         }
 
-        const timeCheck = schedule.round_type === "technical"
-            ? canOpenTechnicalEvaluation(schedule)
-            : schedule.round_type === "final"
-                ? canOpenManagementEvaluation(schedule)
-                : { allowed: true, message: null };
+        const timeCheck = canOpenRoundEvaluation(
+            schedule,
+            schedule.round_type,
+            getEvaluationRoundLabel(schedule.round_type)
+        );
         if (!timeCheck.allowed) {
             sweetAlert.warning(timeCheck.message);
             return;
@@ -570,7 +719,7 @@ export default function Interviews({ navigateTo, company }) {
 
             if (res.data?.success) {
                 sweetAlert.success(
-                    `HR Round 1 ${res.data.data.status === "pass" ? "passed" : "failed"}: ${Number(res.data.data.score).toFixed(1)}/10`
+                    `HR Round 1 ${res.data.data.status === "pass" ? "passed" : "failed"}: ${Number(res.data.data.score).toFixed(1)}`
                 );
                 setEvalModalOpen(false);
                 loadSchedules(currentPage);
@@ -662,6 +811,10 @@ export default function Interviews({ navigateTo, company }) {
         setLoiCandidateData(null);
         setLoiPreviousApprovals([]);
         setLoiProposedCtc(schedule.application?.expected_ctc ? String(schedule.application.expected_ctc) : "");
+        setLoiStipendAmount("");
+        setLoiStipendPeriod("month");
+        setLoiInternshipDuration("");
+        setLoiReportingManager("");
         setLoiJoiningDate("");
         setShowLoiDatePicker(false);
         const currentDate = new Date();
@@ -688,25 +841,6 @@ export default function Interviews({ navigateTo, company }) {
         } finally {
             setIsLoadingLoiModal(false);
         }
-    };
-
-    const handleToggleLoiMenu = (event, scheduleId) => {
-        if (openLoiMenuScheduleId === scheduleId) {
-            setOpenLoiMenuScheduleId(null);
-            return;
-        }
-
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const menuHeight = 160;
-        const top = window.innerHeight - bounds.bottom < menuHeight + 8
-            ? Math.max(8, bounds.top - menuHeight - 4)
-            : bounds.bottom + 4;
-
-        setLoiMenuPosition({
-            top,
-            right: Math.max(8, window.innerWidth - bounds.right),
-        });
-        setOpenLoiMenuScheduleId(scheduleId);
     };
 
     const formatLoiDateLabel = (value) => {
@@ -741,8 +875,18 @@ export default function Interviews({ navigateTo, company }) {
     const handleSubmitLoiPermission = async (e) => {
         e.preventDefault();
         if (!loiTargetSchedule || isSubmittingLoi) return;
-        if (!loiProposedCtc || Number(loiProposedCtc) <= 0) {
+        if (!isInternLoi && (!loiProposedCtc || Number(loiProposedCtc) <= 0)) {
             sweetAlert.warning("Please enter a valid Proposed Annual CTC.");
+            return;
+        }
+        if (isInternLoi && (
+            !loiStipendAmount
+            || Number(loiStipendAmount) <= 0
+            || !loiStipendPeriod
+            || !loiInternshipDuration.trim()
+            || !loiReportingManager.trim()
+        )) {
+            sweetAlert.warning("Enter the approved stipend, stipend period, internship duration, and reporting supervisor.");
             return;
         }
         if (!loiJoiningDate) {
@@ -753,10 +897,14 @@ export default function Interviews({ navigateTo, company }) {
         setIsSubmittingLoi(true);
         try {
             const payload = {
-                proposed_ctc: Number(loiProposedCtc),
+                proposed_ctc: isInternLoi ? null : Number(loiProposedCtc),
                 proposed_joining_date: loiJoiningDate,
                 compensation_details: loiCompensationDetails.trim() || null,
                 request_remarks: loiRequestRemarks.trim() || null,
+                stipend_amount: isInternLoi ? Number(loiStipendAmount) : null,
+                stipend_period: isInternLoi ? loiStipendPeriod : null,
+                internship_duration: isInternLoi ? loiInternshipDuration.trim() : null,
+                reporting_manager: isInternLoi ? loiReportingManager.trim() : null,
             };
             const res = await api.post(
                 `/company/hiring-process/applications/${loiTargetSchedule.application_id}/loi-permission`,
@@ -981,7 +1129,7 @@ export default function Interviews({ navigateTo, company }) {
                 <td key={roundType} className="candidate-round-cell">
                     <div className={`candidate-round-card ${roundType} candidate-round-empty`}>
                         <span className={`round-pill ${roundType}`}>{label}</span>
-                        <span>Not scheduled</span>
+                        <span className="candidate-round-empty-message">Not scheduled</span>
                     </div>
                 </td>
             );
@@ -990,96 +1138,96 @@ export default function Interviews({ navigateTo, company }) {
         const timeInfo = calculateTimeLeft(schedule);
         const isRowDisabled = timeInfo.isExpired;
         const latestResult = schedule.latest_evaluation?.result;
-        const roundStatus = schedule.round_status || (
-            latestResult === "pass"
-                ? "pass"
-                : latestResult === "fail"
-                    ? "reject"
-                    : latestResult === "on_hold"
-                        ? "on_hold"
-                        : (isRowDisabled ? "expired" : "pending")
-        );
+        const scoreValue = schedule.latest_evaluation?.score;
+        const numericScore = Number(scoreValue);
+        const roundScore = scoreValue !== null
+            && scoreValue !== undefined
+            && scoreValue !== ""
+            && Number.isFinite(numericScore)
+            ? numericScore.toFixed(1)
+            : null;
+        const roundStatus = latestResult === "pass"
+            ? "pass"
+            : latestResult === "fail"
+                ? "reject"
+                : latestResult === "on_hold"
+                    ? "on_hold"
+                    : latestResult === "awaited"
+                        ? "awaited"
+                        : isRowDisabled
+                            ? "expired"
+                            : (schedule.round_status || "pending");
+        const scheduledTime = new Date(schedule.scheduled_at).getTime();
+        const isUpcomingSchedule = !schedule.latest_evaluation
+            && !isRowDisabled
+            && schedule.status !== "completed"
+            && Number.isFinite(scheduledTime)
+            && scheduledTime > currentTime;
+        const displayRoundStatus = isUpcomingSchedule ? "scheduled" : roundStatus;
+        const hasEvaluationOutcome = ["pass", "reject", "fail", "on_hold", "awaited"].includes(displayRoundStatus);
         const technicalFormUnavailable = roundType === "technical"
             && !schedule.technical_evaluation_url;
-        const techTimeCheck = canOpenTechnicalEvaluation(schedule);
-        const isTechTooEarly = roundType === "technical" && !techTimeCheck.allowed;
-        const managementTimeCheck = canOpenManagementEvaluation(schedule);
-        const isManagementTooEarly = roundType === "final" && !managementTimeCheck.allowed;
-        const evaluationUnavailable = isRowDisabled || technicalFormUnavailable || isTechTooEarly || isManagementTooEarly;
+        const evaluationTimeCheck = canOpenRoundEvaluation(
+            schedule,
+            roundType,
+            getEvaluationRoundLabel(roundType)
+        );
+        const isTooEarly = !evaluationTimeCheck.allowed;
+        const evaluationUnavailable = isRowDisabled || technicalFormUnavailable || isTooEarly;
+        const hideEvaluateAction = roundType !== "written" && Boolean(schedule.latest_evaluation);
+        const rescheduleCount = Number(schedule.reschedule_count ?? 0);
+        const maxReschedules = Number(schedule.max_reschedules ?? 2);
+        const canShowReschedule = roundType !== "written"
+            && !isRowDisabled
+            && schedule.can_reschedule !== false
+            && rescheduleCount < maxReschedules;
 
         return (
             <td key={roundType} className="candidate-round-cell">
                 <div className={`candidate-round-card ${roundType}${isRowDisabled ? " expired" : ""}`}>
                     <div className="candidate-round-header">
-                        <span className={`round-pill ${roundType}`}>{label}</span>
-                        <span className="candidate-round-attempt">Attempt #{schedule.attempt_number}</span>
+                        <div className="candidate-round-heading">
+                            <span className={`round-pill ${roundType}`}>{label}</span>
+                            <span className="candidate-round-date">{formatDate(schedule.scheduled_at)}</span>
+                            {roundType !== "final" && (
+                                <span className={`candidate-round-score${roundScore ? "" : " pending"}`}>
+                                    Score: {roundScore || "Not evaluated"}
+                                </span>
+                            )}
+                        </div>
+                        <div className="candidate-round-header-badges">
+                            <span className="candidate-round-attempt">Attempt #{schedule.attempt_number}</span>
+                            {displayRoundStatus === "pass" ? (
+                                <span className="timer-badge cleared">
+                                    <Clock size={11} />
+                                    <span>Passed</span>
+                                </span>
+                            ) : (
+                                <span className={`round-status-pill round-status-display ${displayRoundStatus}`}>
+                                    {displayRoundStatus === "scheduled"
+                                        ? "Scheduled"
+                                        : (displayRoundStatus === "reject" || displayRoundStatus === "fail")
+                                            ? "✗ Reject"
+                                            : displayRoundStatus === "on_hold"
+                                                ? "◷ On Hold"
+                                                : displayRoundStatus === "awaited"
+                                                    ? "◷ Awaited"
+                                                : displayRoundStatus === "expired"
+                                                    ? "⚠ Expired"
+                                                    : "⏳ Pending"}
+                                </span>
+                            )}
+                            {!hasEvaluationOutcome && timeInfo.type !== "cleared" && !timeInfo.isExpired && (
+                                <span
+                                    className={`timer-badge ${timeInfo.type}`}
+                                    title={`${getScheduleDeadlineHours(schedule)}-hour SLA deadline: ${formatDate(getScheduleExpiresAt(schedule))}`}
+                                >
+                                    <Clock size={11} />
+                                    <span>{timeInfo.text}</span>
+                                </span>
+                            )}
+                        </div>
                     </div>
-                    <span className="candidate-round-code">{schedule.interview_code}</span>
-                    <span className="candidate-round-date">{formatDate(schedule.scheduled_at)}</span>
-                    {roundType === "written" ? (
-                        <span className="candidate-round-subtitle">HR Evaluation</span>
-                    ) : schedule.duration_minutes ? (
-                        <span className="candidate-round-subtitle">{schedule.duration_minutes} minutes</span>
-                    ) : null}
-                    <button
-                        type="button"
-                        className={`round-status-pill ${roundStatus}`}
-                        title="Click to open this round's evaluation"
-                        onClick={() => {
-                            if (!evaluationUnavailable) {
-                                handleOpenEvaluate(schedule);
-                            } else if (isTechTooEarly) {
-                                sweetAlert.warning(techTimeCheck.message);
-                            } else if (isManagementTooEarly) {
-                                sweetAlert.warning(managementTimeCheck.message);
-                            }
-                        }}
-                        disabled={evaluationUnavailable}
-                    >
-                        {roundStatus === "pass"
-                            ? "✓ Pass"
-                            : (roundStatus === "reject" || roundStatus === "fail")
-                                ? "✗ Reject"
-                                : roundStatus === "on_hold"
-                                    ? "◷ On Hold"
-                                    : roundStatus === "expired"
-                                        ? "⚠ Expired"
-                                        : "⏳ Pending"}
-                    </button>
-                    <div className="candidate-round-meta">
-                        <span className={`timer-badge ${timeInfo.type}`} title={`${getScheduleDeadlineHours(schedule)}-hour SLA deadline: ${formatDate(getScheduleExpiresAt(schedule))}`}>
-                            <Clock size={11} />
-                            <span>{timeInfo.text}</span>
-                        </span>
-                        {isRowDisabled ? (
-                            <span className="status-badge expired">Auto-Disabled</span>
-                        ) : (
-                            <span className={`status-badge ${schedule.status}`}>{schedule.status}</span>
-                        )}
-                    </div>
-                    {schedule.latest_loi_approval && (
-                        <span className={`loi-status-badge ${
-                            schedule.latest_loi_approval.loi_sent_at
-                                ? "sent"
-                                : schedule.latest_loi_approval.loi_send_failed_at
-                                    ? "failed"
-                                    : schedule.latest_loi_approval.loi_send_requested_at
-                                        ? "queued"
-                                        : schedule.latest_loi_approval.status
-                        }`}>
-                            {schedule.latest_loi_approval.loi_sent_at
-                                ? "LOI Sent"
-                                : schedule.latest_loi_approval.loi_send_failed_at
-                                    ? "LOI Failed"
-                                    : schedule.latest_loi_approval.loi_send_requested_at
-                                        ? "LOI Queued"
-                                        : schedule.latest_loi_approval.status === "approved"
-                                            ? "LOI Approved"
-                                            : schedule.latest_loi_approval.status === "rejected"
-                                                ? "LOI Rejected"
-                                                : "LOI Pending"}
-                        </span>
-                    )}
                     <div className="candidate-round-actions">
                         <button
                             type="button"
@@ -1090,137 +1238,152 @@ export default function Interviews({ navigateTo, company }) {
                             <Eye size={13} />
                             <span>Details</span>
                         </button>
-                        {isRowDisabled ? (
-                            <button
-                                type="button"
-                                className="action-btn evaluate disabled"
-                                title={`This candidate round is auto-disabled after ${getScheduleDeadlineHours(schedule)} hours.`}
-                                disabled
-                            >
-                                <Clock size={13} />
-                                <span>Disabled</span>
-                            </button>
-                        ) : technicalFormUnavailable ? (
-                            <button
-                                type="button"
-                                className="action-btn evaluate disabled"
-                                title="The Technical evaluation has already been submitted or its link is no longer available."
-                                disabled
-                            >
-                                <CheckCircle2 size={13} />
-                                <span>Submitted</span>
-                            </button>
-                        ) : isTechTooEarly || isManagementTooEarly ? (
-                            <button
-                                type="button"
-                                className="action-btn evaluate disabled"
-                                title={isTechTooEarly ? techTimeCheck.message : managementTimeCheck.message}
-                                onClick={() => sweetAlert.warning(isTechTooEarly ? techTimeCheck.message : managementTimeCheck.message)}
-                            >
-                                <Clock size={13} />
-                                <span>Opens Later</span>
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                className="action-btn evaluate"
-                                title={roundType === "technical" ? "Open the secure Technical evaluation form" : "Record Evaluation"}
-                                onClick={() => handleOpenEvaluate(schedule)}
-                            >
-                                <CheckCircle2 size={13} />
-                                <span>{roundType === "technical" ? "Open Form" : "Evaluate"}</span>
-                            </button>
+                        {!hideEvaluateAction && (
+                            isRowDisabled ? (
+                                <button
+                                    type="button"
+                                    className="action-btn evaluate disabled"
+                                    title={`This candidate round is auto-disabled after ${getScheduleDeadlineHours(schedule)} hours.`}
+                                    disabled
+                                >
+                                    <Clock size={13} />
+                                    <span>Disabled</span>
+                                </button>
+                            ) : technicalFormUnavailable ? (
+                                <button
+                                    type="button"
+                                    className="action-btn evaluate disabled"
+                                    title="The Technical evaluation has already been submitted or its link is no longer available."
+                                    disabled
+                                >
+                                    <CheckCircle2 size={13} />
+                                    <span>Evaluate</span>
+                                </button>
+                            ) : isTooEarly ? (
+                                <button
+                                    type="button"
+                                    className="action-btn evaluate disabled"
+                                    title={evaluationTimeCheck.message}
+                                    onClick={() => sweetAlert.warning(evaluationTimeCheck.message)}
+                                >
+                                    <Clock size={13} />
+                                    <span>Evaluate</span>
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="action-btn evaluate"
+                                    title="Open this round's evaluation"
+                                    onClick={() => handleOpenEvaluate(schedule)}
+                                >
+                                    <CheckCircle2 size={13} />
+                                    <span>Evaluate</span>
+                                </button>
+                            )
                         )}
-                        {roundType !== "written" && (
+                        {roundType === "final"
+                            && schedule.management_loi_eligible
+                            && (schedule.can_initiate_loi || schedule.can_send_loi || schedule.latest_loi_approval) && (
+                            <>
+                                {schedule.can_initiate_loi && (
+                                    <button
+                                        type="button"
+                                        className="action-btn view-details"
+                                        title="Open LOI permission action"
+                                        onClick={() => handleOpenLoiPermission(schedule)}
+                                    >
+                                        <FileText size={13} />
+                                        <span>{schedule.latest_loi_approval?.status === "rejected" ? "Revise LOI" : "LOI"}</span>
+                                    </button>
+                                )}
+                                {schedule.can_send_loi && (
+                                    <button
+                                        type="button"
+                                        className="action-btn evaluate"
+                                        title="Preview and send the LOI"
+                                        onClick={() => handleOpenLoiPreview(schedule)}
+                                    >
+                                        <Send size={13} />
+                                        <span>Send LOI</span>
+                                    </button>
+                                )}
+                                {schedule.latest_loi_approval && (
+                                    <button
+                                        type="button"
+                                        className="action-btn view"
+                                        title="View LOI history and documents"
+                                        onClick={() => handleOpenLoiHistory(schedule)}
+                                    >
+                                        <History size={13} />
+                                        <span>LOI &amp; Docs</span>
+                                    </button>
+                                )}
+                            </>
+                        )}
+                        {canShowReschedule && (
                             <button
                                 type="button"
-                                className={`action-btn reschedule ${isRowDisabled || schedule.can_reschedule === false ? "disabled" : ""}`}
-                                title={isRowDisabled
-                                    ? `This candidate round is auto-disabled after ${getScheduleDeadlineHours(schedule)} hours.`
-                                    : schedule.can_reschedule === false
-                                        ? "Rescheduling is unavailable after evaluation, final-round progression, or the two-reschedule limit."
-                                        : `${roundType.charAt(0).toUpperCase() + roundType.slice(1)} reschedules: ${schedule.reschedule_count || 0} of ${schedule.max_reschedules || 2}`}
-                                disabled={isRowDisabled || schedule.can_reschedule === false}
+                                className="action-btn reschedule"
+                                title={`${roundType.charAt(0).toUpperCase() + roundType.slice(1)} reschedules: ${rescheduleCount} of ${maxReschedules}`}
                                 onClick={() => handleOpenReschedule(schedule)}
                             >
                                 <CalendarSync size={13} />
                                 <span>Reschedule</span>
                             </button>
                         )}
-                        {roundType === "final"
-                            && schedule.management_loi_eligible
-                            && (schedule.can_initiate_loi || schedule.can_send_loi || schedule.latest_loi_approval) && (
-                            <div
-                                className="loi-actions-menu"
-                                ref={openLoiMenuScheduleId === schedule.id ? loiActionMenuRef : null}
-                            >
-                                <button
-                                    type="button"
-                                    className="loi-menu-trigger"
-                                    title="LOI actions"
-                                    aria-label="Open LOI actions"
-                                    aria-haspopup="menu"
-                                    aria-expanded={openLoiMenuScheduleId === schedule.id}
-                                    aria-controls={`loi-actions-${schedule.id}`}
-                                    onClick={(event) => handleToggleLoiMenu(event, schedule.id)}
-                                >
-                                    <MoreVertical size={17} />
-                                </button>
-                                {openLoiMenuScheduleId === schedule.id && (
-                                    <div
-                                        id={`loi-actions-${schedule.id}`}
-                                        className="loi-actions-dropdown"
-                                        role="menu"
-                                        style={loiMenuPosition || undefined}
-                                    >
-                                        {schedule.can_initiate_loi && (
-                                            <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                    setOpenLoiMenuScheduleId(null);
-                                                    handleOpenLoiPermission(schedule);
-                                                }}
-                                            >
-                                                <FileText size={14} />
-                                                <span>{schedule.latest_loi_approval?.status === "rejected" ? "Revise LOI" : "LOI Action"}</span>
-                                            </button>
-                                        )}
-                                        {schedule.can_send_loi && (
-                                            <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                    setOpenLoiMenuScheduleId(null);
-                                                    handleOpenLoiPreview(schedule);
-                                                }}
-                                            >
-                                                <Send size={14} />
-                                                <span>Send LOI</span>
-                                            </button>
-                                        )}
-                                        {schedule.latest_loi_approval && (
-                                            <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                    setOpenLoiMenuScheduleId(null);
-                                                    handleOpenLoiHistory(schedule);
-                                                }}
-                                            >
-                                                <History size={14} />
-                                                <span>LOI &amp; Docs</span>
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        )}
                     </div>
                 </div>
             </td>
         );
     };
+
+    const interviewStatCards = [
+        {
+            key: "all",
+            label: "Total Interviews",
+            value: stats.total,
+            icon: Calendar,
+            tone: "all",
+            filter: "all",
+            isActive: roundFilter === "all" && !pendingApprovalOnly && statusFilter === "all" && roundStatusFilter === "all",
+        },
+        {
+            key: "written",
+            label: "Round 1 (Written)",
+            value: stats.written_rounds,
+            icon: FileText,
+            tone: "written",
+            filter: "written",
+            isActive: roundFilter === "written" && !pendingApprovalOnly && statusFilter === "all" && roundStatusFilter === "all",
+        },
+        {
+            key: "technical",
+            label: "Round 2 (Technical)",
+            value: stats.technical_rounds,
+            icon: Clock,
+            tone: "technical",
+            filter: "technical",
+            isActive: roundFilter === "technical" && !pendingApprovalOnly && statusFilter === "all" && roundStatusFilter === "all",
+        },
+        {
+            key: "final",
+            label: "Round 3 (Final)",
+            value: stats.final_rounds,
+            icon: UserCheck,
+            tone: "final",
+            filter: "final",
+            isActive: roundFilter === "final" && !pendingApprovalOnly && statusFilter === "all" && roundStatusFilter === "all",
+        },
+        {
+            key: "pending-approvals",
+            label: "Admin Approval Pending",
+            value: stats.pending_approvals,
+            icon: ShieldAlert,
+            tone: "approvals",
+            filter: "pending_approval",
+            isActive: pendingApprovalOnly,
+        },
+    ];
 
     return (
         <div className="interviews-page">
@@ -1268,65 +1431,30 @@ export default function Interviews({ navigateTo, company }) {
 
             {/* Metric Summary Cards */}
             <div className="interviews-stats-grid">
-                <div className="interviews-stat-card">
-                    <div className="stat-card-left">
-                        <div className="stat-card-icon all">
-                            <Calendar size={20} />
-                        </div>
-                        <div className="stat-card-info">
-                            <span className="stat-card-value">{stats.total}</span>
-                            <span className="stat-card-label">Total Interviews</span>
-                        </div>
-                    </div>
-                </div>
+                {interviewStatCards.map((card) => {
+                    const StatIcon = card.icon;
 
-                <div className="interviews-stat-card">
-                    <div className="stat-card-left">
-                        <div className="stat-card-icon written">
-                            <FileText size={20} />
-                        </div>
-                        <div className="stat-card-info">
-                            <span className="stat-card-value">{stats.written_rounds}</span>
-                            <span className="stat-card-label">Round 1 (Written)</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="interviews-stat-card">
-                    <div className="stat-card-left">
-                        <div className="stat-card-icon technical">
-                            <Clock size={20} />
-                        </div>
-                        <div className="stat-card-info">
-                            <span className="stat-card-value">{stats.technical_rounds}</span>
-                            <span className="stat-card-label">Round 2 (Technical)</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="interviews-stat-card">
-                    <div className="stat-card-left">
-                        <div className="stat-card-icon final">
-                            <UserCheck size={20} />
-                        </div>
-                        <div className="stat-card-info">
-                            <span className="stat-card-value">{stats.final_rounds}</span>
-                            <span className="stat-card-label">Round 3 (Final)</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="interviews-stat-card">
-                    <div className="stat-card-left">
-                        <div className="stat-card-icon approvals">
-                            <ShieldAlert size={20} />
-                        </div>
-                        <div className="stat-card-info">
-                            <span className="stat-card-value">{stats.pending_approvals}</span>
-                            <span className="stat-card-label">Admin Approval Pending</span>
-                        </div>
-                    </div>
-                </div>
+                    return (
+                        <button
+                            key={card.key}
+                            type="button"
+                            className={`interviews-stat-card ${card.isActive ? "is-active" : ""}`}
+                            aria-pressed={card.isActive}
+                            title={`Show ${card.label.toLowerCase()}`}
+                            onClick={() => handleStatsCardFilter(card.filter)}
+                        >
+                            <span className="stat-card-left">
+                                <span className={`stat-card-icon ${card.tone}`}>
+                                    <StatIcon size={20} />
+                                </span>
+                                <span className="stat-card-info">
+                                    <span className="stat-card-value">{card.value}</span>
+                                    <span className="stat-card-label">{card.label}</span>
+                                </span>
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
 
             {/* Main Table Card */}
@@ -1359,6 +1487,7 @@ export default function Interviews({ navigateTo, company }) {
                             value={roundFilter}
                             onChange={(e) => {
                                 setRoundFilter(e.target.value);
+                                setPendingApprovalOnly(false);
                                 setCurrentPage(1);
                             }}
                         >
@@ -1381,6 +1510,7 @@ export default function Interviews({ navigateTo, company }) {
                             <option value="pending">⏳ Pending Evaluation</option>
                             <option value="pass">✓ Passed / Cleared</option>
                             <option value="reject">✗ Rejected</option>
+                            <option value="awaited">◷ Awaited</option>
                             <option value="expired">⚠ Auto-Disabled</option>
                         </select>
 
@@ -1437,42 +1567,77 @@ export default function Interviews({ navigateTo, company }) {
                                     </td>
                                 </tr>
                             ) : (
-                                schedules.map((candidate) => (
-                                    <tr key={candidate.application_id} className="candidate-group-row">
-                                        <td className="candidate-group-cell">
-                                            <div className="candidate-cell">
-                                                <span className="app-code-pill">
-                                                    <Tag size={10} />
-                                                    {candidate.application?.application_code || "Application"}
-                                                </span>
-                                                <span
-                                                    className="candidate-name-link"
-                                                    onClick={() => handleOpenDetails(candidate.latest_schedule)}
-                                                    title="Click to view the latest interview details"
-                                                >
-                                                    {candidate.application?.full_name || "Candidate"}
-                                                </span>
-                                                <span className="candidate-subtext">
-                                                    {candidate.application?.phone || candidate.application?.email || "No contact details"}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    className="action-btn view candidate-dossier-button"
-                                                    title="View Candidate Dossier & Progression"
-                                                    onClick={() => navigateTo(
-                                                        `/company/hiring-process/interviews/schedule?application_id=${candidate.application_id}`
-                                                    )}
-                                                >
-                                                    <UserCheck size={13} />
-                                                    <span>Dossier</span>
-                                                </button>
-                                            </div>
-                                        </td>
-                                        {renderRoundCell(candidate.rounds?.written, "written", "Round 1 — HR")}
-                                        {renderRoundCell(candidate.rounds?.technical, "technical", "Round 2 — Technical")}
-                                        {renderRoundCell(candidate.rounds?.final, "final", "Round 3 — Final")}
-                                    </tr>
-                                ))
+                                schedules.map((candidate) => {
+                                    const progressSummary = getCandidateProgressSummary(candidate);
+                                    const loiStatus = getCandidateLoiStatus(candidate.rounds?.final);
+                                    const experienceYears = candidate.application?.total_experience_years;
+                                    const isDossierDisabled = hasUnevaluatedScheduledRound(candidate);
+
+                                    return (
+                                        <tr key={candidate.application_id} className="candidate-group-row">
+                                            <td className="candidate-group-cell">
+                                                <div className="candidate-cell">
+                                                    <span className="app-code-pill">
+                                                        <Tag size={10} />
+                                                        <span className="app-code-text">
+                                                            {candidate.application?.application_code || "Application"}
+                                                        </span>
+                                                    </span>
+                                                    <div className="candidate-name-row">
+                                                        <span
+                                                            className="candidate-name-link"
+                                                            onClick={() => handleOpenDetails(candidate.latest_schedule)}
+                                                            title="Click to view the latest interview details"
+                                                        >
+                                                            {candidate.application?.full_name || "Candidate"}
+                                                        </span>
+                                                        {loiStatus && (
+                                                            <span
+                                                                className={`candidate-loi-status-badge ${loiStatus.state}`}
+                                                                title={loiStatus.description || loiStatus.label}
+                                                                aria-label={loiStatus.description || loiStatus.label}
+                                                                role="img"
+                                                            >
+                                                                <span>{loiStatus.label}</span>
+                                                                <span className="candidate-loi-status-icon" aria-hidden="true">
+                                                                    {loiStatus.icon}
+                                                                </span>
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <span className="candidate-subtext">
+                                                        Experience: {experienceYears === null || experienceYears === undefined
+                                                            ? "Not provided"
+                                                            : `${experienceYears} years`}
+                                                    </span>
+                                                    <div className="candidate-summary-badges">
+                                                        <div className={`candidate-progress-summary ${progressSummary.type}`}>
+                                                            <span>{progressSummary.round}</span>
+                                                            <strong>{progressSummary.value}</strong>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="action-btn view candidate-dossier-button"
+                                                        disabled={isDossierDisabled}
+                                                        title={isDossierDisabled
+                                                            ? "Evaluate all scheduled rounds before opening the Candidate Dossier"
+                                                            : "View Candidate Dossier & Progression"}
+                                                        onClick={() => navigateTo(
+                                                            `/company/hiring-process/interviews/schedule?application_id=${candidate.application_id}`
+                                                        )}
+                                                    >
+                                                        <UserCheck size={13} />
+                                                        <span>Dossier</span>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            {renderRoundCell(candidate.rounds?.written, "written", "Round 1 — HR")}
+                                            {renderRoundCell(candidate.rounds?.technical, "technical", "Round 2 — Technical")}
+                                            {renderRoundCell(candidate.rounds?.final, "final", "Round 3 — Final")}
+                                        </tr>
+                                    );
+                                })
                             )}
                         </tbody>
                     </table>
@@ -1922,6 +2087,15 @@ export default function Interviews({ navigateTo, company }) {
                                             </button>
                                             <button
                                                 type="button"
+                                                className="btn-decision awaited"
+                                                disabled={isSubmittingEval}
+                                                onClick={() => handleSubmitManagementEvaluation("awaited")}
+                                            >
+                                                <Clock size={14} />
+                                                <span>Awaited</span>
+                                            </button>
+                                            <button
+                                                type="button"
                                                 className="btn-decision pass"
                                                 disabled={isSubmittingEval}
                                                 onClick={() => handleSubmitManagementEvaluation("pass")}
@@ -2146,6 +2320,8 @@ export default function Interviews({ navigateTo, company }) {
                                                         ? "✗ Rejected"
                                                         : selectedDetailSchedule.round_status === "on_hold"
                                                             ? "◷ On Hold"
+                                                            : selectedDetailSchedule.round_status === "awaited"
+                                                                ? "◷ Awaited"
                                                             : selectedDetailSchedule.round_status === "expired"
                                                                 ? "⚠ Expired"
                                                                 : "⏳ Pending"}
@@ -2317,44 +2493,167 @@ export default function Interviews({ navigateTo, company }) {
                                 </div>
                             </div>
 
-                            {/* Evaluation History Card (if evaluated) */}
-                            {selectedDetailSchedule.latest_evaluation && (
-                                <div className="detail-card">
-                                    <h4 className="detail-card-title">
-                                        <CheckCircle2 size={15} />
-                                        <span>Evaluation Record</span>
-                                    </h4>
-                                    <div className="detail-fields" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-                                        <div className="detail-field">
-                                            <span className="df-label">Result</span>
-                                            <span className={`result-pill ${selectedDetailSchedule.latest_evaluation.result}`}>
-                                                {selectedDetailSchedule.latest_evaluation.result}
-                                            </span>
-                                        </div>
-                                        {selectedDetailSchedule.latest_evaluation.score !== null && (
-                                            <div className="detail-field">
-                                                <span className="df-label">Score</span>
-                                                <span className="df-val">
-                                                    <strong>{selectedDetailSchedule.latest_evaluation.score}</strong> / {["written", "technical"].includes(selectedDetailSchedule.round_type) ? "10" : "100"}
-                                                </span>
-                                            </div>
-                                        )}
-                                        <div className="detail-field">
-                                            <span className="df-label">Evaluated At</span>
-                                            <span className="df-val">
-                                                {formatDate(selectedDetailSchedule.latest_evaluation.evaluated_at || selectedDetailSchedule.latest_evaluation.created_at)}
-                                            </span>
-                                        </div>
-                                        {selectedDetailSchedule.latest_evaluation.feedback && (
-                                            <div className="detail-field" style={{ gridColumn: "1 / -1" }}>
-                                                <span className="df-label">Interviewer Feedback</span>
-                                                <p className="df-val feedback-box">
-                                                    {selectedDetailSchedule.latest_evaluation.feedback}
-                                                </p>
-                                            </div>
-                                        )}
-                                    </div>
+                            {detailLoadError ? (
+                                <p className="round-evaluation-error" role="alert">{detailLoadError}</p>
+                            ) : isLoadingDetail && !selectedDetailSchedule.round_evaluation_details ? (
+                                <div className="round-evaluation-loading" role="status">
+                                    <Loader2 size={18} className="animate-spin" />
+                                    <span>Loading HR, Technical, and Management evaluations...</span>
                                 </div>
+                            ) : (
+                            <section className="round-evaluation-section" aria-label="Round evaluation details">
+                                <div className="round-evaluation-section-heading">
+                                    <div>
+                                        <span className="round-evaluation-eyebrow">Candidate assessment</span>
+                                        <h4>Evaluation Details</h4>
+                                    </div>
+                                    <span className="round-evaluation-count">All 3 rounds</span>
+                                </div>
+
+                                <div className="round-evaluation-list">
+                                    {INTERVIEW_EVALUATION_ROUNDS.map((round) => {
+                                        const roundDetails = selectedDetailSchedule.round_evaluation_details?.[round.type];
+                                        const roundSchedule = roundDetails?.schedule;
+                                        const evaluation = roundDetails?.evaluation;
+                                        const status = evaluation?.decision || evaluation?.result;
+                                        const resultLabel = getRoundResultLabel(status)
+                                            || (status ? status.replace(/_/g, " ") : "Not evaluated");
+                                        const answers = Array.isArray(evaluation?.answers) ? evaluation.answers : [];
+
+                                        return (
+                                            <article className={`round-evaluation-card ${round.type}`} key={round.type}>
+                                                <header className="round-evaluation-header">
+                                                    <div className="round-evaluation-title">
+                                                        <span className="round-number">{round.label}</span>
+                                                        <div>
+                                                            <h5>{round.name}</h5>
+                                                            <span>
+                                                                {roundSchedule
+                                                                    ? `Attempt #${roundSchedule.attempt_number || 1} · ${formatDate(roundSchedule.scheduled_at)}`
+                                                                    : "No interview scheduled"}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <span className={`round-evaluation-status ${status || "pending"}`}>
+                                                        {resultLabel}
+                                                    </span>
+                                                </header>
+
+                                                {evaluation ? (
+                                                    <div className="round-evaluation-content">
+                                                        <div className="round-evaluation-meta">
+                                                            <div>
+                                                                <span>Evaluator</span>
+                                                                <strong>{evaluation.evaluator_name || "—"}</strong>
+                                                            </div>
+                                                            <div>
+                                                                <span>Score</span>
+                                                                <strong>
+                                                                    {evaluation.score !== null && evaluation.score !== undefined
+                                                                        ? Number(evaluation.score).toFixed(1)
+                                                                        : "—"}
+                                                                </strong>
+                                                            </div>
+                                                            <div>
+                                                                <span>Evaluated</span>
+                                                                <strong>{formatDate(evaluation.evaluated_at)}</strong>
+                                                            </div>
+                                                        </div>
+
+                                                        {answers.length > 0 ? (
+                                                            <div className="round-answer-list">
+                                                                {answers.map((answer, index) => {
+                                                                    const rating = Math.max(
+                                                                        0,
+                                                                        Math.min(3, Math.trunc(Number(answer.rating) || 0))
+                                                                    );
+
+                                                                    return (
+                                                                        <article className="round-answer-card" key={`${round.type}-${index}`}>
+                                                                            <div className="round-answer-heading">
+                                                                                <strong>
+                                                                                    <span>Q{index + 1}</span>
+                                                                                    {answer.question_text}
+                                                                                </strong>
+                                                                                {answer.rating !== null && answer.rating !== undefined && (
+                                                                                    <span
+                                                                                        className="round-answer-rating"
+                                                                                        role="img"
+                                                                                        aria-label={`${rating} out of 3 stars`}
+                                                                                    >
+                                                                                        <span aria-hidden="true">
+                                                                                            {"★".repeat(rating)}{"☆".repeat(3 - rating)}
+                                                                                        </span>
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="round-answer-response">
+                                                                                <span>Answer</span>
+                                                                                <p>{answer.answer || "No answer was recorded."}</p>
+                                                                            </div>
+                                                                        </article>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        ) : (
+                                                            <p className="round-evaluation-empty">
+                                                                {round.type === "final"
+                                                                    ? "Management decisions are recorded as an overall assessment rather than question-by-question answers."
+                                                                    : "No question-by-question answers were recorded for this round."}
+                                                            </p>
+                                                        )}
+
+                                                        {(evaluation.feedback
+                                                            || evaluation.candidate_suitability
+                                                            || evaluation.strengths
+                                                            || evaluation.concerns
+                                                            || evaluation.salary_recommendation) && (
+                                                            <div className="round-evaluation-summary">
+                                                                {evaluation.feedback && (
+                                                                    <div>
+                                                                        <span>Overall Remarks</span>
+                                                                        <p>{evaluation.feedback}</p>
+                                                                    </div>
+                                                                )}
+                                                                {evaluation.candidate_suitability && (
+                                                                    <div>
+                                                                        <span>Candidate Suitability</span>
+                                                                        <p>{evaluation.candidate_suitability}</p>
+                                                                    </div>
+                                                                )}
+                                                                {evaluation.strengths && (
+                                                                    <div>
+                                                                        <span>Strengths</span>
+                                                                        <p>{evaluation.strengths}</p>
+                                                                    </div>
+                                                                )}
+                                                                {evaluation.concerns && (
+                                                                    <div>
+                                                                        <span>Concerns</span>
+                                                                        <p>{evaluation.concerns}</p>
+                                                                    </div>
+                                                                )}
+                                                                {evaluation.salary_recommendation && (
+                                                                    <div>
+                                                                        <span>Salary Recommendation</span>
+                                                                        <p>{evaluation.salary_recommendation}</p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <p className="round-evaluation-empty">
+                                                        {roundSchedule
+                                                            ? "This interview round has not been evaluated yet."
+                                                            : "This interview round has not been scheduled yet."}
+                                                    </p>
+                                                )}
+                                            </article>
+                                        );
+                                    })}
+                                </div>
+                            </section>
                             )}
                         </div>
 
@@ -2367,20 +2666,34 @@ export default function Interviews({ navigateTo, company }) {
                             >
                                 Close
                             </button>
-                            <button
-                                type="button"
-                                className="btn-secondary"
-                                title="Open Candidate Dossier"
-                                onClick={() => {
-                                    setDetailModalOpen(false);
-                                    navigateTo(
-                                        `/company/hiring-process/interviews/schedule?application_id=${selectedDetailSchedule.application_id}`
-                                    );
-                                }}
-                            >
-                                <UserCheck size={14} />
-                                <span>Dossier</span>
-                            </button>
+                            {(() => {
+                                const detailCandidate = schedules.find(
+                                    (c) => c.application_id === selectedDetailSchedule.application_id
+                                );
+                                const isDetailDossierDisabled = detailCandidate
+                                    ? hasUnevaluatedScheduledRound(detailCandidate)
+                                    : !isRoundEvaluated(selectedDetailSchedule);
+
+                                return (
+                                    <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        disabled={isDetailDossierDisabled}
+                                        title={isDetailDossierDisabled
+                                            ? "Evaluate all scheduled rounds before opening the Candidate Dossier"
+                                            : "Open Candidate Dossier"}
+                                        onClick={() => {
+                                            setDetailModalOpen(false);
+                                            navigateTo(
+                                                `/company/hiring-process/interviews/schedule?application_id=${selectedDetailSchedule.application_id}`
+                                            );
+                                        }}
+                                    >
+                                        <UserCheck size={14} />
+                                        <span>Dossier</span>
+                                    </button>
+                                );
+                            })()}
                             {selectedDetailSchedule.round_type !== "written" && (
                                 <button
                                     type="button"
@@ -2404,20 +2717,32 @@ export default function Interviews({ navigateTo, company }) {
                                 <button
                                     type="button"
                                     className="btn-primary"
-                                    disabled={
-                                        selectedDetailSchedule.round_type === "technical" &&
-                                        !canOpenTechnicalEvaluation(selectedDetailSchedule).allowed
-                                    }
+                                    disabled={!canOpenRoundEvaluation(
+                                        selectedDetailSchedule,
+                                        selectedDetailSchedule.round_type,
+                                        getEvaluationRoundLabel(selectedDetailSchedule.round_type)
+                                    ).allowed}
                                     title={
-                                        selectedDetailSchedule.round_type === "technical" &&
-                                        !canOpenTechnicalEvaluation(selectedDetailSchedule).allowed
-                                            ? canOpenTechnicalEvaluation(selectedDetailSchedule).message
+                                        !canOpenRoundEvaluation(
+                                            selectedDetailSchedule,
+                                            selectedDetailSchedule.round_type,
+                                            getEvaluationRoundLabel(selectedDetailSchedule.round_type)
+                                        ).allowed
+                                            ? canOpenRoundEvaluation(
+                                                selectedDetailSchedule,
+                                                selectedDetailSchedule.round_type,
+                                                getEvaluationRoundLabel(selectedDetailSchedule.round_type)
+                                            ).message
                                             : undefined
                                     }
                                     onClick={() => {
-                                        const techCheck = canOpenTechnicalEvaluation(selectedDetailSchedule);
-                                        if (!techCheck.allowed) {
-                                            sweetAlert.warning(techCheck.message);
+                                        const timeCheck = canOpenRoundEvaluation(
+                                            selectedDetailSchedule,
+                                            selectedDetailSchedule.round_type,
+                                            getEvaluationRoundLabel(selectedDetailSchedule.round_type)
+                                        );
+                                        if (!timeCheck.allowed) {
+                                            sweetAlert.warning(timeCheck.message);
                                             return;
                                         }
                                         setDetailModalOpen(false);
@@ -2425,13 +2750,7 @@ export default function Interviews({ navigateTo, company }) {
                                     }}
                                 >
                                     <CheckCircle2 size={14} />
-                                    <span>
-                                        {selectedDetailSchedule.round_type === "technical"
-                                            ? canOpenTechnicalEvaluation(selectedDetailSchedule).allowed
-                                                ? "Open Evaluation"
-                                                : "Opens Later"
-                                            : "Record Evaluation"}
-                                    </span>
+                                    <span>Evaluate</span>
                                 </button>
                             )}
                         </div>
@@ -2458,7 +2777,9 @@ export default function Interviews({ navigateTo, company }) {
                             <div>
                                 <h2 className="modal-title" id="loi-request-title">LOI Permission Request</h2>
                                 <p className="loi-modal-subtitle">
-                                    Submit the proposed salary and joining date for Company Admin approval.
+                                    {isInternLoi
+                                        ? "Submit the proposed internship terms and start date for Company Admin approval."
+                                        : "Submit the proposed salary and joining date for Company Admin approval."}
                                 </p>
                             </div>
                             <button
@@ -2499,21 +2820,85 @@ export default function Interviews({ navigateTo, company }) {
                                     )}
 
                                     <div className="loi-form-grid">
-                                        <div className="form-field">
-                                            <label className="form-label" htmlFor="loi-proposed-ctc">
-                                                Proposed Annual Salary (INR) <span className="hr-required-mark">*</span>
-                                            </label>
-                                            <input
-                                                id="loi-proposed-ctc"
-                                                className="form-input"
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
-                                                value={loiProposedCtc}
-                                                onChange={(event) => setLoiProposedCtc(event.target.value)}
-                                                required
-                                            />
-                                        </div>
+                                        {isInternLoi ? (
+                                            <>
+                                                <div className="form-field">
+                                                    <label className="form-label" htmlFor="loi-stipend-amount">
+                                                        Stipend Amount (INR) <span className="hr-required-mark">*</span>
+                                                    </label>
+                                                    <input
+                                                        id="loi-stipend-amount"
+                                                        className="form-input"
+                                                        type="number"
+                                                        min="0.01"
+                                                        step="0.01"
+                                                        value={loiStipendAmount}
+                                                        onChange={(event) => setLoiStipendAmount(event.target.value)}
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="form-field">
+                                                    <label className="form-label" htmlFor="loi-stipend-period">
+                                                        Stipend Period <span className="hr-required-mark">*</span>
+                                                    </label>
+                                                    <select
+                                                        id="loi-stipend-period"
+                                                        className="form-input"
+                                                        value={loiStipendPeriod}
+                                                        onChange={(event) => setLoiStipendPeriod(event.target.value)}
+                                                        required
+                                                    >
+                                                        <option value="month">Month</option>
+                                                        <option value="week">Week</option>
+                                                        <option value="day">Day</option>
+                                                    </select>
+                                                </div>
+                                                <div className="form-field">
+                                                    <label className="form-label" htmlFor="loi-internship-duration">
+                                                        Internship Duration <span className="hr-required-mark">*</span>
+                                                    </label>
+                                                    <input
+                                                        id="loi-internship-duration"
+                                                        className="form-input"
+                                                        type="text"
+                                                        maxLength={100}
+                                                        value={loiInternshipDuration}
+                                                        onChange={(event) => setLoiInternshipDuration(event.target.value)}
+                                                        required
+                                                    />
+                                                </div>
+                                                <div className="form-field">
+                                                    <label className="form-label" htmlFor="loi-reporting-manager">
+                                                        Reporting Supervisor <span className="hr-required-mark">*</span>
+                                                    </label>
+                                                    <input
+                                                        id="loi-reporting-manager"
+                                                        className="form-input"
+                                                        type="text"
+                                                        maxLength={150}
+                                                        value={loiReportingManager}
+                                                        onChange={(event) => setLoiReportingManager(event.target.value)}
+                                                        required
+                                                    />
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <div className="form-field">
+                                                <label className="form-label" htmlFor="loi-proposed-ctc">
+                                                    Proposed Annual Salary (INR) <span className="hr-required-mark">*</span>
+                                                </label>
+                                                <input
+                                                    id="loi-proposed-ctc"
+                                                    className="form-input"
+                                                    type="number"
+                                                    min="0.01"
+                                                    step="0.01"
+                                                    value={loiProposedCtc}
+                                                    onChange={(event) => setLoiProposedCtc(event.target.value)}
+                                                    required
+                                                />
+                                            </div>
+                                        )}
                                         <div className="form-field">
                                             <label className="form-label" id="loi-joining-date-label">
                                                 Date of Joining <span className="hr-required-mark">*</span>
@@ -2573,8 +2958,10 @@ export default function Interviews({ navigateTo, company }) {
                                                                         className={day && loiJoiningDate === dateValue ? "selected" : ""}
                                                                         disabled={!day || dateValue < todayValue}
                                                                         onClick={() => selectLoiCalendarDate(day)}
+                                                                         required
                                                                     >
                                                                         {day || ""}
+                                                                       
                                                                     </button>
                                                                 );
                                                             })}
@@ -2601,7 +2988,7 @@ export default function Interviews({ navigateTo, company }) {
 
                                     <div className="form-field">
                                         <label className="form-label" htmlFor="loi-request-remarks">
-                                            Request Remarks
+                                            Request Remarks <span className="hr-required-mark">*</span>
                                         </label>
                                         <textarea
                                             id="loi-request-remarks"
@@ -2610,6 +2997,7 @@ export default function Interviews({ navigateTo, company }) {
                                             value={loiRequestRemarks}
                                             onChange={(event) => setLoiRequestRemarks(event.target.value)}
                                             placeholder="Add context for the Company Admin reviewing this request"
+                                            required
                                         />
                                     </div>
 
@@ -2622,7 +3010,9 @@ export default function Interviews({ navigateTo, company }) {
                                                         {approval.status.replaceAll("_", " ")}
                                                     </span>
                                                     <span>
-                                                        INR {Number(approval.proposed_ctc || 0).toLocaleString("en-IN")}
+                                                        {approval.employment_type?.toLowerCase().includes("intern")
+                                                            ? `INR ${Number(approval.stipend_amount || 0).toLocaleString("en-IN")} per ${approval.stipend_period || "period"} · ${approval.internship_duration || "duration not set"}`
+                                                            : `INR ${Number(approval.proposed_ctc || 0).toLocaleString("en-IN")}`}
                                                         {" · "}
                                                         Joining {approval.proposed_joining_date || "not set"}
                                                     </span>
@@ -2700,7 +3090,12 @@ export default function Interviews({ navigateTo, company }) {
                                 <div className="loi-preview-summary">
                                     <div><span>Candidate</span><strong>{loiPreviewData.candidate?.name || "—"}</strong></div>
                                     <div><span>Email</span><strong>{loiPreviewData.candidate?.email || "—"}</strong></div>
-                                    <div><span>Approved Annual Salary</span><strong>INR {Number(loiPreviewData.approval?.approved_ctc || 0).toLocaleString("en-IN")}</strong></div>
+                                    <div>
+                                        <span>{loiPreviewData.approval?.employment_type?.toLowerCase().includes("intern") ? "Approved Stipend" : "Approved Annual Salary"}</span>
+                                        <strong>{loiPreviewData.approval?.employment_type?.toLowerCase().includes("intern")
+                                            ? `INR ${Number(loiPreviewData.approval?.stipend_amount || 0).toLocaleString("en-IN")} per ${loiPreviewData.approval?.stipend_period || "period"}`
+                                            : `INR ${Number(loiPreviewData.approval?.approved_ctc || 0).toLocaleString("en-IN")}`}</strong>
+                                    </div>
                                     <div><span>Joining Date</span><strong>{loiPreviewData.approval?.approved_joining_date || "—"}</strong></div>
                                 </div>
                                 <div className="loi-email-preview">
@@ -2787,7 +3182,16 @@ export default function Interviews({ navigateTo, company }) {
                                                 </span>
                                             </div>
                                             <div className="loi-history-grid">
-                                                <span>Proposed salary</span><strong>INR {Number(approval.proposed_ctc || 0).toLocaleString("en-IN")}</strong>
+                                                <span>{approval.employment_type?.toLowerCase().includes("intern") ? "Proposed stipend" : "Proposed salary"}</span>
+                                                <strong>{approval.employment_type?.toLowerCase().includes("intern")
+                                                    ? `INR ${Number(approval.stipend_amount || 0).toLocaleString("en-IN")} per ${approval.stipend_period || "period"}`
+                                                    : `INR ${Number(approval.proposed_ctc || 0).toLocaleString("en-IN")}`}</strong>
+                                                {approval.employment_type?.toLowerCase().includes("intern") && (
+                                                    <>
+                                                        <span>Internship duration</span><strong>{approval.internship_duration || "—"}</strong>
+                                                        <span>Reporting supervisor</span><strong>{approval.reporting_manager || "—"}</strong>
+                                                    </>
+                                                )}
                                                 <span>Joining date</span><strong>{approval.proposed_joining_date || "—"}</strong>
                                                 <span>Requested by</span><strong>{approval.requester_name || "—"}</strong>
                                                 <span>Admin review</span><strong>{approval.approved_by_name || approval.rejected_by_name || "Pending"}</strong>

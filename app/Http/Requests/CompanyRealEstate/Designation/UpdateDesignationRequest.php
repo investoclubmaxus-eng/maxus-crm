@@ -34,6 +34,12 @@ class UpdateDesignationRequest extends FormRequest
                 'exists:departments,id',
             ],
 
+            'grade_id' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
             'designation_code' => [
                 'nullable',
                 'string',
@@ -43,6 +49,7 @@ class UpdateDesignationRequest extends FormRequest
                         if ($companyId) {
                             $q->where('company_id', $companyId);
                         }
+
                         return $q;
                     })
                     ->ignore($designationId),
@@ -63,6 +70,7 @@ class UpdateDesignationRequest extends FormRequest
                         if ($companyId) {
                             $q->where('company_id', $companyId);
                         }
+
                         return $q;
                     })
                     ->ignore($designationId),
@@ -90,14 +98,16 @@ class UpdateDesignationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'             => 'Designation name is required.',
-            'name.max'                  => 'Designation name must not exceed 150 characters.',
-            'designation_code.unique'   => 'This designation code already exists in your company.',
-            'slug.unique'               => 'This slug already exists in your company.',
-            'department_id.required'    => 'Please select a department for this designation.',
-            'department_id.exists'      => 'The selected department does not exist.',
-            'status.required'           => 'Status is required.',
-            'status.in'                 => 'Status must be active or inactive.',
+            'name.required' => 'Designation name is required.',
+            'name.max' => 'Designation name must not exceed 150 characters.',
+            'designation_code.unique' => 'This designation code already exists in your company.',
+            'slug.unique' => 'This slug already exists in your company.',
+            'department_id.required' => 'Please select a department for this designation.',
+            'department_id.exists' => 'The selected department does not exist.',
+            'grade_id.required' => 'Please select a grade for this designation.',
+            'grade_id.integer' => 'The selected grade is invalid.',
+            'status.required' => 'Status is required.',
+            'status.in' => 'Status must be active or inactive.',
         ];
     }
 }

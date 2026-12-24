@@ -27,8 +27,19 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
+  "_sweetAlert-DDvJJvie.js": {
+    "file": "assets/sweetAlert-DDvJJvie.js",
+    "name": "sweetAlert",
+    "css": [
+      "assets/sweetAlert-DEgK0ol3.css"
+    ]
+  },
+  "_sweetAlert-DEgK0ol3.css": {
+    "file": "assets/sweetAlert-DEgK0ol3.css",
+    "src": "_sweetAlert-DEgK0ol3.css"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BHZyjGeN.css",
+    "file": "assets/app-gYUQUW1k.css",
     "name": "app",
     "names": [
       "app.css"
@@ -37,12 +48,24 @@
     "isEntry": true
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-DH-DeIz_.js",
+    "file": "assets/app-Cr64bs9t.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,
+    "imports": [
+      "_sweetAlert-DDvJJvie.js"
+    ],
     "css": [
-      "assets/app-D0iabSIn.css"
+      "assets/app-C2PCBb3T.css"
+    ]
+  },
+  "resources/js/candidate-onboarding.js": {
+    "file": "assets/candidate-onboarding-DIb2aq0d.js",
+    "name": "candidate-onboarding",
+    "src": "resources/js/candidate-onboarding.js",
+    "isEntry": true,
+    "imports": [
+      "_sweetAlert-DDvJJvie.js"
     ]
   }
 }

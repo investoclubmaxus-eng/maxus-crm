@@ -154,5 +154,5 @@
 </table>
 
 <p style="margin-top: 20px;">
-    Please record your evaluation in Maxus CRM after completing the interview.
+    Please record your evaluation in Maxus after completing the interview.
 </p>

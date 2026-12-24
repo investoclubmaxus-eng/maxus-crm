@@ -95,6 +95,7 @@ class InterviewSchedule extends Model
                 'pass' => 'pass',
                 'fail' => 'reject',
                 'on_hold' => 'on_hold',
+                'awaited' => 'awaited',
                 default => 'pending',
             };
         }
@@ -113,7 +114,7 @@ class InterviewSchedule extends Model
         }
 
         $roundStatus = $this->attributes['round_status'] ?? null;
-        if (in_array($roundStatus, ['pass', 'reject'])) {
+        if (in_array($roundStatus, ['pass', 'reject', 'awaited'])) {
             return false;
         }
 
@@ -137,7 +138,7 @@ class InterviewSchedule extends Model
     public function getTimeLeftSecondsAttribute(): int
     {
         $roundStatus = $this->attributes['round_status'] ?? null;
-        if (in_array($this->status, ['completed', 'cancelled']) || in_array($roundStatus, ['pass', 'reject', 'on_hold'])) {
+        if (in_array($this->status, ['completed', 'cancelled']) || in_array($roundStatus, ['pass', 'reject', 'on_hold', 'awaited'])) {
             return 0;
         }
 
@@ -155,13 +156,16 @@ class InterviewSchedule extends Model
     {
         $roundStatus = $this->getRoundStatusAttribute();
         if ($roundStatus === 'pass') {
-            return 'Passed (Cleared)';
+            return 'Passed';
         }
         if ($roundStatus === 'reject') {
             return 'Rejected';
         }
         if ($roundStatus === 'on_hold') {
             return 'On Hold';
+        }
+        if ($roundStatus === 'awaited') {
+            return 'Awaited';
         }
         if ($this->is_expired || $this->status === 'expired' || $roundStatus === 'expired') {
             return '0h left (Auto-Disabled)';

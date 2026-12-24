@@ -255,7 +255,7 @@
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    min-width: 800px;
+    min-width: 900px;
 }
 
 .designations-table th {
@@ -333,19 +333,6 @@
     font-size: 12px;
     font-weight: 500;
     border: 1px solid #e2e8f0;
-}
-
-.desig-slug-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    border-radius: 5px;
-    background: #f4f7fb;
-    color: #557297;
-    font-size: 12px;
-    font-family: monospace;
-    border: 1px solid #e2eaf5;
 }
 
 .desig-industry-badge {

@@ -111,6 +111,7 @@ class InterviewScheduleController extends Controller
             'round_type' => $request->query('round_type'),
             'round_status' => $request->query('round_status'),
             'status' => $request->query('status'),
+            'pending_approval' => $request->boolean('pending_approval'),
 
             'branch_id' => $request->query('branch_id'),
             'application_id' => $request->query('application_id'),

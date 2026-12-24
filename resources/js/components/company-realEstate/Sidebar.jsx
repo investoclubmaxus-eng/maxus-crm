@@ -10,9 +10,6 @@ import {
     Settings,
     Activity,
     GitBranch,
-    FolderTree,
-    Briefcase,
-    Award,
     ChevronDown,
     ChevronRight,
     UserCheck,
@@ -31,6 +28,23 @@ export default function Sidebar({
     currentPath,
     company,
 }) {
+    const canManageOfferLetterTemplates = (() => {
+        try {
+            const rawUser = localStorage.getItem("user") || sessionStorage.getItem("user");
+            const userType = rawUser ? JSON.parse(rawUser)?.user_type : null;
+
+            const normalizedUserType = String(userType || "")
+                .toLowerCase()
+                .replace(/_/g, " ")
+                .trim()
+                .replace(/\s+/g, " ");
+
+            return ["admin", "super admin"].includes(normalizedUserType);
+        } catch {
+            return false;
+        }
+    })();
+
     const activeCompany = company || (() => {
         try {
             const raw =
@@ -158,6 +172,8 @@ const effectiveCollapsed = isMobile
         administrators: false,
         reports: false,
         systemSettings: false,
+        branchSetup: false,
+        organizationSetup: false,
         hiringProcess: false,
     });
 
@@ -172,31 +188,96 @@ const effectiveCollapsed = isMobile
     useEffect(() => {
         if (currentPath?.startsWith("/company/branches")) {
             setActiveItem("branches");
+            setOpenMenus((prev) => ({
+                ...prev,
+                branchSetup: true,
+            }));
             return;
         }
 
         if (currentPath?.startsWith("/company/departments")) {
             setActiveItem("departments");
+            setOpenMenus((prev) => ({
+                ...prev,
+                organizationSetup: true,
+            }));
             return;
         }
 
         if (currentPath?.startsWith("/company/designations")) {
             setActiveItem("designations");
+            setOpenMenus((prev) => ({
+                ...prev,
+                organizationSetup: true,
+            }));
             return;
         }
 
         if (currentPath?.startsWith("/company/grades")) {
             setActiveItem("grades");
+            setOpenMenus((prev) => ({
+                ...prev,
+                organizationSetup: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/employee-code-settings")) {
+            setActiveItem("employee-code-settings");
+            setOpenMenus((prev) => ({
+                ...prev,
+                organizationSetup: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/hiring-process/offer-letter-templates")) {
+            setActiveItem("offer-letter-templates");
+            setOpenMenus((prev) => ({
+                ...prev,
+                organizationSetup: true,
+            }));
             return;
         }
 
         if (currentPath?.startsWith("/company/sub-admins")) {
             setActiveItem("sub-admins");
+            setOpenMenus((prev) => ({
+                ...prev,
+                branchSetup: true,
+            }));
             return;
         }
 
         if (currentPath?.startsWith("/company/hiring-process/interviews")) {
             setActiveItem("interviews");
+            setOpenMenus((prev) => ({
+                ...prev,
+                hiringProcess: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/hiring-process/bgv")) {
+            setActiveItem("bgv");
+            setOpenMenus((prev) => ({
+                ...prev,
+                hiringProcess: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/candidates")) {
+            setActiveItem("candidates");
+            setOpenMenus((prev) => ({
+                ...prev,
+                hiringProcess: true,
+            }));
+            return;
+        }
+
+        if (currentPath?.startsWith("/company/employees")) {
+            setActiveItem("employees");
             setOpenMenus((prev) => ({
                 ...prev,
                 hiringProcess: true,
@@ -311,6 +392,11 @@ const effectiveCollapsed = isMobile
             "sub-admins": "/company/sub-admins",
             applications: "/company/hiring-process/applications",
             interviews: "/company/hiring-process/interviews",
+            bgv: "/company/hiring-process/bgv",
+            candidates: "/company/candidates",
+            employees: "/company/employees",
+            "employee-code-settings": "/company/employee-code-settings",
+            "offer-letter-templates": "/company/hiring-process/offer-letter-templates",
             "hiring-process": "/company/hiring-process/applications",
 
             companies: "/companies",
@@ -480,7 +566,7 @@ const effectiveCollapsed = isMobile
                     </button>
 
                     {/* =================================================
-                        BRANCHES
+                        BRANCH SETUP
                     ================================================== */}
 
                     <button
@@ -488,24 +574,56 @@ const effectiveCollapsed = isMobile
                         className={`
                             company-re-sidebar__item
                             ${
-                                activeItem === "branches"
+                                activeItem === "branches" || activeItem === "sub-admins"
                                     ? "active"
                                     : ""
                             }
                         `}
-                        onClick={() =>
-                            handleNavigation("branches")
-                        }
+                        onClick={() => {
+                            if (effectiveCollapsed) {
+                                handleNavigation("branches");
+                            } else {
+                                toggleMenu("branchSetup");
+                            }
+                        }}
                     >
                         <GitBranch size={19} />
 
                         {!effectiveCollapsed && (
-                            <span>Branches</span>
+                            <>
+                                <span>Branch Setup</span>
+                                <span className="company-re-sidebar__arrow">
+                                    {openMenus.branchSetup ? (
+                                        <ChevronDown size={15} />
+                                    ) : (
+                                        <ChevronRight size={15} />
+                                    )}
+                                </span>
+                            </>
                         )}
                     </button>
 
+                    {openMenus.branchSetup && !effectiveCollapsed && (
+                        <div className="company-re-sidebar__submenu">
+                            <button
+                                type="button"
+                                className={activeItem === "branches" ? "active" : ""}
+                                onClick={() => handleNavigation("branches")}
+                            >
+                                Branches
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "sub-admins" ? "active" : ""}
+                                onClick={() => handleNavigation("sub-admins")}
+                            >
+                                Sub Admins
+                            </button>
+                        </div>
+                    )}
+
                     {/* =================================================
-                        DEPARTMENTS
+                        ORGANIZATION SETUP
                     ================================================== */}
 
                     <button
@@ -513,96 +631,83 @@ const effectiveCollapsed = isMobile
                         className={`
                             company-re-sidebar__item
                             ${
-                                activeItem === "departments"
+                                activeItem === "departments" || activeItem === "designations"
+                                || activeItem === "grades" || activeItem === "offer-letter-templates"
+                                || activeItem === "employee-code-settings"
                                     ? "active"
                                     : ""
                             }
                         `}
-                        onClick={() =>
-                            handleNavigation("departments")
-                        }
-                    >
-                        <FolderTree size={19} />
-
-                        {!effectiveCollapsed && (
-                            <span>Departments</span>
-                        )}
-                    </button>
-
-                    {/* =================================================
-                        DESIGNATIONS
-                    ================================================== */}
-
-                    <button
-                        type="button"
-                        className={`
-                            company-re-sidebar__item
-                            ${
-                                activeItem === "designations"
-                                    ? "active"
-                                    : ""
+                        onClick={() => {
+                            if (effectiveCollapsed) {
+                                handleNavigation("departments");
+                            } else {
+                                toggleMenu("organizationSetup");
                             }
-                        `}
-                        onClick={() =>
-                            handleNavigation("designations")
-                        }
+                        }}
                     >
-                        <Briefcase size={19} />
+                        <Settings size={19} />
 
                         {!effectiveCollapsed && (
-                            <span>Designations</span>
+                            <>
+                                <span>Organization Setup</span>
+                                <span className="company-re-sidebar__arrow">
+                                    {openMenus.organizationSetup ? (
+                                        <ChevronDown size={15} />
+                                    ) : (
+                                        <ChevronRight size={15} />
+                                    )}
+                                </span>
+                            </>
                         )}
                     </button>
 
-                    {/* =================================================
-                        GRADES
-                    ================================================== */}
+                    {openMenus.organizationSetup && !effectiveCollapsed && (
+                        <div className="company-re-sidebar__submenu">
+                            <button
+                                type="button"
+                                className={activeItem === "departments" ? "active" : ""}
+                                onClick={() => handleNavigation("departments")}
+                            >
+                                Departments
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "grades" ? "active" : ""}
+                                onClick={() => handleNavigation("grades")}
+                            >
+                                Grades
+                            </button>
 
-                    <button
-                        type="button"
-                        className={`
-                            company-re-sidebar__item
-                            ${
-                                activeItem === "grades"
-                                    ? "active"
-                                    : ""
-                            }
-                        `}
-                        onClick={() =>
-                            handleNavigation("grades")
-                        }
-                    >
-                        <Award size={19} />
+                            <button
+                                type="button"
+                                className={activeItem === "designations" ? "active" : ""}
+                                onClick={() => handleNavigation("designations")}
+                            >
+                                Designations
+                            </button>
 
-                        {!effectiveCollapsed && (
-                            <span>Grades</span>
-                        )}
-                    </button>
+                            {canManageOfferLetterTemplates && (
+                                <button
+                                    type="button"
+                                    className={activeItem === "employee-code-settings" ? "active" : ""}
+                                    onClick={() => handleNavigation("employee-code-settings")}
+                                >
+                                    Employee Code Settings
+                                </button>
+                            )}
 
-                    {/* =================================================
-                        SUB ADMINS
-                    ================================================== */}
-
-                    <button
-                        type="button"
-                        className={`
-                            company-re-sidebar__item
-                            ${
-                                activeItem === "sub-admins"
-                                    ? "active"
-                                    : ""
-                            }
-                        `}
-                        onClick={() =>
-                            handleNavigation("sub-admins")
-                        }
-                    >
-                        <Users size={19} />
-
-                        {!effectiveCollapsed && (
-                            <span>Sub Admins</span>
-                        )}
-                    </button>
+                            {canManageOfferLetterTemplates && (
+                                <button
+                                    type="button"
+                                    className={activeItem === "offer-letter-templates" ? "active" : ""}
+                                    onClick={() => handleNavigation("offer-letter-templates")}
+                                >
+                                    Offer Letter Templates
+                                </button>
+                            )}
+                        </div>
+                    )}
 
                     {/* =================================================
                         HIRING PROCESS
@@ -613,7 +718,8 @@ const effectiveCollapsed = isMobile
                         className={`
                             company-re-sidebar__item
                             ${
-                                activeItem === "applications" || activeItem === "interviews" || activeItem === "hiring-process"
+                                activeItem === "applications" || activeItem === "interviews" || activeItem === "bgv" || activeItem === "hiring-process"
+                                || activeItem === "employees"
                                     ? "active"
                                     : ""
                             }
@@ -657,6 +763,27 @@ const effectiveCollapsed = isMobile
                                 onClick={() => handleNavigation("interviews")}
                             >
                                 Interviews &amp; Rounds
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "bgv" ? "active" : ""}
+                                onClick={() => handleNavigation("bgv")}
+                            >
+                                Background Verification
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "candidates" ? "active" : ""}
+                                onClick={() => handleNavigation("candidates")}
+                            >
+                                Candidate Management
+                            </button>
+                            <button
+                                type="button"
+                                className={activeItem === "employees" ? "active" : ""}
+                                onClick={() => handleNavigation("employees")}
+                            >
+                                Employees
                             </button>
                         </div>
                     )}

@@ -25,6 +25,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Crypt;
@@ -65,7 +66,7 @@ class InterviewScheduleService
                 }
                 try {
                     DB::connection('tenant')->statement(
-                        "ALTER TABLE `interview_schedules` MODIFY COLUMN `round_status` ENUM('pending','pass','reject','expired') NOT NULL DEFAULT 'pending'"
+                        "ALTER TABLE `interview_schedules` MODIFY COLUMN `round_status` ENUM('pending','pass','reject','expired','awaited') NOT NULL DEFAULT 'pending'"
                     );
                 } catch (\Throwable $e) {
                 }
@@ -103,7 +104,9 @@ class InterviewScheduleService
 
             if (Schema::connection('tenant')->hasTable('hiring_approvals')) {
                 if (! Schema::connection('tenant')->hasColumn('hiring_approvals', 'approval_token')) {
-                    DB::connection('tenant')->statement('ALTER TABLE `hiring_approvals` ADD COLUMN `approval_token` VARCHAR(100) NULL AFTER `status`');
+                    Schema::connection('tenant')->table('hiring_approvals', function (Blueprint $table): void {
+                        $table->string('approval_token', 100)->nullable();
+                    });
                 }
             }
         } catch (\Throwable $e) {
@@ -163,6 +166,16 @@ class InterviewScheduleService
 
         if (! empty($filters['round_status']) && $filters['round_status'] !== 'all') {
             $query->where('round_status', $filters['round_status']);
+        }
+
+        if (! empty($filters['pending_approval'])) {
+            $pendingApprovalApplicationIds = HiringApproval::on('tenant')
+                ->where('company_id', $company->id)
+                ->where('status', 'pending')
+                ->select('application_id');
+
+            $query->where('round_type', 'final')
+                ->whereIn('application_id', $pendingApprovalApplicationIds);
         }
 
         if (! empty($filters['status']) && $filters['status'] !== 'all') {
@@ -310,7 +323,7 @@ class InterviewScheduleService
             $isLatestManagementSchedule = $schedule->round_type === 'final'
                 && $latestManagementScheduleByApplication->get((int) $schedule->application_id) === (int) $schedule->id;
             $managementDecisionComplete = $isLatestManagementSchedule
-                && in_array($evaluationResult, ['pass', 'on_hold'], true);
+                && in_array($evaluationResult, ['pass', 'on_hold', 'awaited'], true);
             $managementLoiEligible = $managementEligible
                 && $managementDecisionComplete
                 && $schedule->application?->application_status !== 'rejected';
@@ -414,7 +427,7 @@ class InterviewScheduleService
             $base->whereIn('branch_id', $branchIds);
         }
 
-        $totalSchedules = (clone $base)->count();
+        $totalCandidates = (clone $base)->distinct()->count('application_id');
         $scheduledCount = (clone $base)->where('status', 'scheduled')->count();
         $completedCount = (clone $base)->where('status', 'completed')->count();
         $writtenCount = (clone $base)->where('round_type', 'written')->count();
@@ -433,7 +446,7 @@ class InterviewScheduleService
         $pendingApprovalCount = $pendingApprovals->count();
 
         return [
-            'total' => $totalSchedules,
+            'total' => $totalCandidates,
             'scheduled' => $scheduledCount,
             'completed' => $completedCount,
             'written_rounds' => $writtenCount,
@@ -481,13 +494,65 @@ class InterviewScheduleService
                 'application.designation',
                 'application.branch',
                 'application.documents',
+                'application.interviewSchedules.latestEvaluation.rounds.answers',
                 'interviewer',
                 'branch',
-                'evaluations.evaluator',
+                'evaluations.interviewer',
                 'latestEvaluation',
             ])
             ->findOrFail($scheduleId);
         $this->assertBranchAccess($company, (int) $schedule->branch_id, $userId);
+
+        $roundEvaluationDetails = [];
+        foreach ([
+            'written' => 'hr',
+            'technical' => 'technical',
+            'final' => 'management',
+        ] as $scheduleType => $evaluationRoundType) {
+            $roundSchedule = $schedule->application->interviewSchedules
+                ->where('round_type', $scheduleType)
+                ->sortByDesc('id')
+                ->first();
+            $evaluation = $roundSchedule?->latestEvaluation;
+            $evaluationRound = $evaluation?->rounds
+                ->firstWhere('round_type', $evaluationRoundType);
+
+            $roundEvaluationDetails[$scheduleType] = [
+                'schedule' => $roundSchedule ? [
+                    'id' => $roundSchedule->id,
+                    'interview_code' => $roundSchedule->interview_code,
+                    'attempt_number' => $roundSchedule->attempt_number,
+                    'scheduled_at' => $roundSchedule->scheduled_at,
+                    'interviewer_name' => $roundSchedule->interviewer_name,
+                    'status' => $roundSchedule->status,
+                ] : null,
+                'evaluation' => $evaluation ? [
+                    'result' => $evaluation->result,
+                    'score' => $evaluationRound?->score ?? $evaluation->score,
+                    'evaluator_name' => $evaluationRound?->evaluator_name
+                        ?? $roundSchedule->interviewer_name,
+                    'evaluated_at' => $evaluationRound?->submitted_at
+                        ?? $evaluation->evaluated_at
+                        ?? $evaluation->created_at,
+                    'feedback' => $evaluationRound?->remarks ?? $evaluation->feedback,
+                    'decision' => $evaluationRound?->status,
+                    'candidate_suitability' => $evaluationRound?->candidate_suitability,
+                    'strengths' => $evaluationRound?->strengths,
+                    'concerns' => $evaluationRound?->concerns,
+                    'salary_recommendation' => $evaluationRound?->salary_recommendation,
+                    'answers' => $evaluationRound?->answers
+                        ->map(fn (InterviewEvaluationAnswer $answer): array => [
+                            'question_text' => $answer->question_text,
+                            'rating' => $answer->rating,
+                            'answer' => $answer->answer,
+                        ])
+                        ->values()
+                        ->all() ?? [],
+                ] : null,
+            ];
+        }
+        $schedule->application->unsetRelation('interviewSchedules');
+        $schedule->setAttribute('round_evaluation_details', $roundEvaluationDetails);
 
         $evaluationResult = $schedule->latestEvaluation?->result;
         $hasFinalRound = $schedule->round_type === 'technical'
@@ -1340,6 +1405,7 @@ class InterviewScheduleService
         $company->makeCurrent();
 
         $schedule = $this->findHrSchedule($company, $scheduleId, $evaluator);
+        $this->assertHrScheduleStarted($schedule);
         $questions = $this->activeHrQuestions();
         $evaluation = InterviewEvaluation::on('tenant')
             ->where('interview_schedule_id', $schedule->id)
@@ -1372,10 +1438,14 @@ class InterviewScheduleService
     {
         $company->makeCurrent();
 
-        $this->assertScheduleNotExpired($this->findHrSchedule($company, $scheduleId, $evaluator));
+        $schedule = $this->findHrSchedule($company, $scheduleId, $evaluator);
+        $this->assertHrScheduleStarted($schedule);
+        $this->assertScheduleNotExpired($schedule);
 
         $result = DB::connection('tenant')->transaction(function () use ($company, $scheduleId, $data, $evaluator) {
             $schedule = $this->findHrSchedule($company, $scheduleId, $evaluator, true);
+            $this->assertHrScheduleStarted($schedule);
+
             if ($this->scheduleIsExpired($schedule)) {
                 throw ValidationException::withMessages([
                     'interview_schedule_id' => ['This candidate round is auto-disabled after the 48-hour deadline. No further actions are allowed.'],
@@ -1577,6 +1647,19 @@ class InterviewScheduleService
         }
 
         return $questions;
+    }
+
+    private function assertHrScheduleStarted(InterviewSchedule $schedule): void
+    {
+        if ($schedule->scheduled_at && now()->lt($schedule->scheduled_at)) {
+            $interviewTime = $schedule->scheduled_at->format('d M Y, h:i A');
+
+            throw ValidationException::withMessages([
+                'interview_schedule_id' => [
+                    "The HR evaluation form opens at the scheduled interview time.\n\nInterview time: {$interviewTime}\n\nPlease try again after this time.",
+                ],
+            ]);
+        }
     }
 
     /**

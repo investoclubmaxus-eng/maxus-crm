@@ -723,7 +723,8 @@
 /* Disabled / read-only auto-generated fields */
 .form-input-disabled,
 .form-input-text:disabled,
-.form-input-text[readonly] {
+.form-input-text[readonly],
+.form-select-control:disabled {
     background: #f1f5f9;
     color: #64748b;
     cursor: not-allowed;
@@ -732,7 +733,8 @@
 
 .form-input-disabled:focus,
 .form-input-text:disabled:focus,
-.form-input-text[readonly]:focus {
+.form-input-text[readonly]:focus,
+.form-select-control:disabled:focus {
     border-color: #e2e8f0;
     box-shadow: none;
 }

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'local_ocr' => [
+        'tesseract_binary' => env('OCR_TESSERACT_BINARY', 'tesseract'),
+        'pdfinfo_binary' => env('OCR_PDFINFO_BINARY', 'pdfinfo'),
+        'pdftoppm_binary' => env('OCR_PDFTOPPM_BINARY', 'pdftoppm'),
+        'timeout_seconds' => env('OCR_TIMEOUT_SECONDS', 45),
+    ],
+
 ];

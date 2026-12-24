@@ -1,20 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     ArrowLeft,
     Award,
-    Briefcase,
     Building2,
     Check,
     ChevronDown,
     FolderTree,
-    Layers,
     Lock,
     Loader2,
-    Plus,
     Save,
-    Search,
     Tag,
-    X,
 } from "lucide-react";
 
 import api from "../../../services/api";
@@ -65,9 +60,6 @@ export default function CreateGrade({
     });
 
     const [departments, setDepartments] = useState([]);
-    const [allDesignations, setAllDesignations] = useState([]);
-    const [selectedDesignationIds, setSelectedDesignationIds] = useState([]);
-    const [desigSearch, setDesigSearch] = useState("");
 
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,34 +76,22 @@ export default function CreateGrade({
             .replace(/--+/g, "-");
     };
 
-    // Load departments & designations
+    // Load departments
     useEffect(() => {
         let isMounted = true;
 
         const loadMetadata = async () => {
             try {
-                const headers = getCompanyHeaders();
-                const [deptRes, desigRes] = await Promise.allSettled([
-                    api.get("/company/departments", {
-                        params: { per_page: 100, status: "active" },
-                        headers,
-                    }),
-                    api.get("/company/designations", {
-                        params: { per_page: 250, status: "active" },
-                        headers,
-                    }),
-                ]);
+                const response = await api.get("/company/departments", {
+                    params: { per_page: 100, status: "active" },
+                    headers: getCompanyHeaders(),
+                });
 
-                if (isMounted) {
-                    if (deptRes.status === "fulfilled" && deptRes.value.data?.success) {
-                        setDepartments(deptRes.value.data.data || []);
-                    }
-                    if (desigRes.status === "fulfilled" && desigRes.value.data?.success) {
-                        setAllDesignations(desigRes.value.data.data || []);
-                    }
+                if (isMounted && response.data?.success) {
+                    setDepartments(response.data.data || []);
                 }
             } catch (err) {
-                console.warn("Unable to load departments/designations metadata:", err);
+                console.warn("Unable to load departments:", err);
             }
         };
 
@@ -145,9 +125,6 @@ export default function CreateGrade({
                             status: grade.status || "active",
                             description: grade.description || "",
                         });
-
-                        const assignedIds = (grade.designations || []).map((d) => d.id);
-                        setSelectedDesignationIds(assignedIds);
                     }
                 } catch (error) {
                     console.error("Load grade error:", error);
@@ -198,10 +175,6 @@ export default function CreateGrade({
             if (name === "name" && !isEditing) {
                 updated.slug = slugify(value);
             }
-            // When department changes, clear designation selections
-            if (name === "department_id") {
-                setSelectedDesignationIds([]);
-            }
             return updated;
         });
 
@@ -209,75 +182,6 @@ export default function CreateGrade({
             setErrors((prev) => ({ ...prev, [name]: undefined }));
         }
     };
-
-    // Toggle single designation selection
-    const handleToggleDesignation = (id) => {
-        setSelectedDesignationIds((prev) =>
-            prev.includes(id) ? prev.filter((dId) => dId !== id) : [...prev, id]
-        );
-        if (errors.designation_ids) {
-            setErrors((prev) => ({ ...prev, designation_ids: undefined }));
-        }
-    };
-
-    // Remove single designation pill
-    const handleRemoveDesignationPill = (id, e) => {
-        e.stopPropagation();
-        setSelectedDesignationIds((prev) => prev.filter((dId) => dId !== id));
-    };
-
-    // Select/deselect all designations visible
-    const handleToggleAllVisible = (visibleDesigs) => {
-        const visibleIds = visibleDesigs.map((d) => d.id);
-        const allSelected = visibleIds.every((id) => selectedDesignationIds.includes(id));
-
-        if (allSelected) {
-            setSelectedDesignationIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
-        } else {
-            setSelectedDesignationIds((prev) => [
-                ...prev,
-                ...visibleIds.filter((id) => !prev.includes(id)),
-            ]);
-        }
-    };
-
-    // Clear all selections
-    const handleClearAllSelections = () => {
-        setSelectedDesignationIds([]);
-    };
-
-    // Filtered designations based on selected department
-    const filteredDesignations = useMemo(() => {
-        // Only show designations for the selected department
-        if (!form.department_id) return [];
-
-        const deptId = Number(form.department_id);
-        let filtered = allDesignations.filter((d) => Number(d.department_id) === deptId);
-
-        // Apply search
-        if (desigSearch.trim()) {
-            const term = desigSearch.toLowerCase().trim();
-            filtered = filtered.filter(
-                (d) =>
-                    d.name.toLowerCase().includes(term) ||
-                    (d.designation_code && d.designation_code.toLowerCase().includes(term))
-            );
-        }
-
-        return filtered;
-    }, [allDesignations, desigSearch, form.department_id]);
-
-    // Selected designations objects for the chips bar
-    const selectedDesignationsList = useMemo(() => {
-        return allDesignations.filter((d) => selectedDesignationIds.includes(d.id));
-    }, [allDesignations, selectedDesignationIds]);
-
-    // Department name helper
-    const selectedDeptName = useMemo(() => {
-        if (!form.department_id) return "";
-        const dept = departments.find((d) => String(d.id) === String(form.department_id));
-        return dept ? dept.name : "";
-    }, [departments, form.department_id]);
 
     // Validate
     const validate = () => {
@@ -289,10 +193,6 @@ export default function CreateGrade({
 
         if (!form.department_id) {
             newErrors.department_id = "Department is required.";
-        }
-
-        if (selectedDesignationIds.length === 0) {
-            newErrors.designation_ids = "Please assign at least one designation to this grade.";
         }
 
         setErrors(newErrors);
@@ -314,7 +214,6 @@ export default function CreateGrade({
                 ...form,
                 company_id: activeCompany?.id || form.company_id || null,
                 department_id: form.department_id ? Number(form.department_id) : null,
-                designation_ids: selectedDesignationIds,
             };
 
             const headers = getCompanyHeaders();
@@ -402,8 +301,8 @@ export default function CreateGrade({
                             <h1>{isEditing ? "Edit Grade" : "Create New Grade"}</h1>
                             <p>
                                 {isEditing
-                                    ? "Update grade details and reconfigure department-wise designation mappings."
-                                    : "Define a corporate grade level and assign multiple designations from a department."}
+                                    ? "Update the grade information and department."
+                                    : "Create a grade and assign it to a department."}
                             </p>
                         </div>
                     </div>
@@ -456,6 +355,40 @@ export default function CreateGrade({
                         )}
 
                         <div className="grade-form-grid">
+                            {/* Department — Required */}
+                            <div className="grade-form-group">
+                                <label htmlFor="department_id">
+                                    Department Name <span className="required-mark">*</span>
+                                </label>
+                                <div className="grade-input-wrapper">
+                                    <FolderTree size={16} className="grade-field-icon" />
+                                    <select
+                                        id="department_id"
+                                        name="department_id"
+                                        className={`grade-form-select ${errors.department_id ? "error" : ""}`}
+                                        value={form.department_id}
+                                        onChange={handleChange}
+                                        autoFocus
+                                        required
+                                    >
+                                        <option value="">— Select Department —</option>
+                                        {departments.map((dept) => (
+                                            <option key={dept.id} value={dept.id}>
+                                                {dept.name} ({dept.department_code})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown size={15} className="grade-select-chevron" />
+                                </div>
+                                {errors.department_id ? (
+                                    <span className="grade-form-error">{errors.department_id}</span>
+                                ) : (
+                                    <span className="grade-form-hint">
+                                        Select the department this grade belongs to.
+                                    </span>
+                                )}
+                            </div>
+
                             {/* Grade Name */}
                             <div className="grade-form-group">
                                 <label htmlFor="grade_name">
@@ -471,7 +404,6 @@ export default function CreateGrade({
                                         placeholder="e.g. Grade A, Senior Executive, Band 2"
                                         value={form.name}
                                         onChange={handleChange}
-                                        autoFocus
                                     />
                                 </div>
                                 {errors.name ? (
@@ -505,39 +437,6 @@ export default function CreateGrade({
                                 <span className="grade-form-hint">
                                     Auto-generated unique code — not editable.
                                 </span>
-                            </div>
-
-                            {/* Department — Required */}
-                            <div className="grade-form-group">
-                                <label htmlFor="department_id">
-                                    Department Name <span className="required-mark">*</span>
-                                </label>
-                                <div className="grade-input-wrapper">
-                                    <FolderTree size={16} className="grade-field-icon" />
-                                    <select
-                                        id="department_id"
-                                        name="department_id"
-                                        className={`grade-form-select ${errors.department_id ? "error" : ""}`}
-                                        value={form.department_id}
-                                        onChange={handleChange}
-                                        required
-                                    >
-                                        <option value="">— Select Department —</option>
-                                        {departments.map((dept) => (
-                                            <option key={dept.id} value={dept.id}>
-                                                {dept.name} ({dept.department_code})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <ChevronDown size={15} className="grade-select-chevron" />
-                                </div>
-                                {errors.department_id ? (
-                                    <span className="grade-form-error">{errors.department_id}</span>
-                                ) : (
-                                    <span className="grade-form-hint">
-                                        Select the department this grade belongs to. Designations will be filtered accordingly.
-                                    </span>
-                                )}
                             </div>
 
                             {/* Status */}
@@ -579,171 +478,6 @@ export default function CreateGrade({
                                     onChange={handleChange}
                                 />
                             </div>
-                        </div>
-
-                        {/* ===================================================
-                            DEPARTMENT-WISE DESIGNATION ASSIGNMENT
-                        ==================================================== */}
-                        <div className="grade-desig-assignment-section">
-                            <div className="grade-desig-assignment-header">
-                                <div className="grade-desig-assignment-title">
-                                    <h3>
-                                        <Briefcase size={18} color="#1267e8" />
-                                        Assign Designations to this Grade
-                                    </h3>
-                                    <p>
-                                        {form.department_id
-                                            ? `Showing designations under "${selectedDeptName}". Select one or more to assign to this grade.`
-                                            : "Select a department above to view and assign designations."}
-                                    </p>
-                                </div>
-
-                                <div className="grade-selected-count-badge">
-                                    <Layers size={14} />
-                                    <span>
-                                        {selectedDesignationIds.length}{" "}
-                                        {selectedDesignationIds.length === 1
-                                            ? "Designation Selected"
-                                            : "Designations Selected"}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Designation error */}
-                            {errors.designation_ids && (
-                                <div className="grade-desig-error-banner">
-                                    <span className="grade-form-error">{errors.designation_ids}</span>
-                                </div>
-                            )}
-
-                            {/* Selected Chips Bar */}
-                            {selectedDesignationsList.length > 0 && (
-                                <div className="grade-selected-chips-bar">
-                                    <div className="grade-selected-chips-bar-header">
-                                        <span>Currently Selected ({selectedDesignationsList.length}):</span>
-                                        <button
-                                            type="button"
-                                            className="grade-clear-all-btn"
-                                            onClick={handleClearAllSelections}
-                                        >
-                                            Clear All
-                                        </button>
-                                    </div>
-                                    <div className="grade-selected-chips-list">
-                                        {selectedDesignationsList.map((desig) => (
-                                            <span key={desig.id} className="grade-selected-chip">
-                                                <span>
-                                                    <strong>{desig.name}</strong> ({desig.designation_code})
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    className="grade-chip-remove"
-                                                    onClick={(e) => handleRemoveDesignationPill(desig.id, e)}
-                                                    title="Remove designation"
-                                                >
-                                                    <X size={13} />
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Show content only if department is selected */}
-                            {!form.department_id ? (
-                                <div className="grade-desig-no-dept">
-                                    <FolderTree size={32} color="#cbd5e1" />
-                                    <p style={{ fontWeight: 600, margin: "10px 0 4px" }}>
-                                        No Department Selected
-                                    </p>
-                                    <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8" }}>
-                                        Please select a department above to view available designations.
-                                    </p>
-                                </div>
-                            ) : (
-                                <>
-                                    {/* Search + Select All Bar */}
-                                    <div className="grade-desig-filter-bar">
-                                        <div className="grade-desig-search-input-wrapper">
-                                            <Search size={14} className="grade-field-icon" />
-                                            <input
-                                                type="text"
-                                                className="grade-desig-search-input"
-                                                placeholder="Search designations by name or code..."
-                                                value={desigSearch}
-                                                onChange={(e) => setDesigSearch(e.target.value)}
-                                            />
-                                        </div>
-
-                                        {filteredDesignations.length > 0 && (
-                                            <button
-                                                type="button"
-                                                className="grade-dept-select-all-btn"
-                                                onClick={() => handleToggleAllVisible(filteredDesignations)}
-                                            >
-                                                {filteredDesignations.every((d) =>
-                                                    selectedDesignationIds.includes(d.id)
-                                                )
-                                                    ? "Deselect All"
-                                                    : "Select All"}
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {/* Designations Grid */}
-                                    {filteredDesignations.length === 0 ? (
-                                        <div
-                                            style={{
-                                                padding: "30px",
-                                                textAlign: "center",
-                                                background: "#ffffff",
-                                                border: "1px dashed #cbd5e1",
-                                                borderRadius: "8px",
-                                                color: "#64748b",
-                                            }}
-                                        >
-                                            <p style={{ margin: "0 0 6px", fontWeight: 600 }}>
-                                                {desigSearch
-                                                    ? "No designations match your search."
-                                                    : `No designations found under "${selectedDeptName}".`}
-                                            </p>
-                                            <p style={{ margin: 0, fontSize: "12px" }}>
-                                                {desigSearch
-                                                    ? "Try a different search term."
-                                                    : "Make sure designations are created under this department."}
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <div className="grade-desig-flat-grid">
-                                            {filteredDesignations.map((desig) => {
-                                                const isSelected = selectedDesignationIds.includes(desig.id);
-                                                return (
-                                                    <div
-                                                        key={desig.id}
-                                                        className={`grade-desig-item-card ${isSelected ? "selected" : ""}`}
-                                                        onClick={() => handleToggleDesignation(desig.id)}
-                                                    >
-                                                        <div className="grade-desig-checkbox-custom">
-                                                            {isSelected && <Check size={13} strokeWidth={3} />}
-                                                        </div>
-
-                                                        <div className="grade-desig-item-info">
-                                                            <div className="grade-desig-item-name">
-                                                                {desig.name}
-                                                            </div>
-                                                            <div className="grade-desig-item-meta">
-                                                                <span className="grade-desig-code-tag">
-                                                                    {desig.designation_code}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </>
-                            )}
                         </div>
 
                         {/* Form Actions Footer */}

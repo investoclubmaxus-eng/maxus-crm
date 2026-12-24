@@ -25,6 +25,7 @@ const INITIAL_FORM = {
     name: "",
     company_id: "",
     department_id: "",
+    grade_id: "",
     slug: "",
     industry: "",
     status: "active",
@@ -65,9 +66,12 @@ export default function CreateDesignation({
         industry: activeCompany?.industry || "",
     });
     const [departments, setDepartments] = useState([]);
+    const [grades, setGrades] = useState([]);
     const [errors, setErrors] = useState({});
+    const [gradesError, setGradesError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoading, setIsLoading] = useState(isEditing);
+    const [isLoadingGrades, setIsLoadingGrades] = useState(false);
     const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
 
@@ -121,6 +125,61 @@ export default function CreateDesignation({
         };
     }, [activeCompany?.id]);
 
+    // Load grades for the selected department from the active tenant.
+    useEffect(() => {
+        let isMounted = true;
+
+        const fetchGrades = async () => {
+            if (!form.department_id) {
+                setGrades([]);
+                setGradesError("");
+                setIsLoadingGrades(false);
+                return;
+            }
+
+            setIsLoadingGrades(true);
+
+            try {
+                const response = await api.get("/company/grades", {
+                    params: {
+                        per_page: 100,
+                        department_id: form.department_id,
+                    },
+                    headers: getCompanyHeaders(),
+                });
+
+                if (isMounted && response.data?.success) {
+                    setGrades(response.data.data || []);
+                    setGradesError("");
+                } else if (isMounted) {
+                    setGrades([]);
+                    setGradesError(
+                        response.data?.message || "Unable to load grades for this department."
+                    );
+                }
+            } catch (error) {
+                console.error("Unable to fetch grades for designation:", error);
+                if (isMounted) {
+                    setGrades([]);
+                    setGradesError(
+                        error.response?.data?.message ||
+                            "Unable to load grades for this department."
+                    );
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoadingGrades(false);
+                }
+            }
+        };
+
+        fetchGrades();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [activeCompany?.id, form.department_id]);
+
     // Load initial code or existing designation
     useEffect(() => {
         let isMounted = true;
@@ -140,6 +199,7 @@ export default function CreateDesignation({
                             name: desig.name || "",
                             company_id: desig.company_id || activeCompany?.id || "",
                             department_id: desig.department_id ? String(desig.department_id) : "",
+                            grade_id: desig.grade?.id ? String(desig.grade.id) : "",
                             slug: desig.slug || "",
                             industry: desig.industry || activeCompany?.industry || "",
                             status: desig.status || "active",
@@ -217,9 +277,23 @@ export default function CreateDesignation({
         setForm((prev) => ({
             ...prev,
             department_id: val,
+            grade_id: "",
         }));
         if (errors.department_id) {
             setErrors((prev) => ({ ...prev, department_id: undefined }));
+        }
+        if (errors.grade_id) {
+            setErrors((prev) => ({ ...prev, grade_id: undefined }));
+        }
+    };
+
+    const handleGradeChange = (e) => {
+        setForm((prev) => ({
+            ...prev,
+            grade_id: e.target.value,
+        }));
+        if (errors.grade_id) {
+            setErrors((prev) => ({ ...prev, grade_id: undefined }));
         }
     };
 
@@ -274,6 +348,10 @@ export default function CreateDesignation({
             newErrors.department_id = "Please select a department for this designation.";
         }
 
+        if (!form.grade_id) {
+            newErrors.grade_id = "Please select a grade for this designation.";
+        }
+
         if (form.description && form.description.length > 1000) {
             newErrors.description = "Description cannot exceed 1000 characters.";
         }
@@ -286,7 +364,7 @@ export default function CreateDesignation({
         e.preventDefault();
 
         if (!validate()) {
-            sweetAlert.error("Please fill in all required fields, including selecting a department.");
+            sweetAlert.error("Please fill in all required fields, including selecting a department and grade.");
             return;
         }
 
@@ -302,6 +380,7 @@ export default function CreateDesignation({
                 designation_code: form.designation_code.trim(),
                 company_id: companyIdToStore,
                 department_id: form.department_id ? Number(form.department_id) : null,
+                grade_id: form.grade_id ? Number(form.grade_id) : null,
                 slug: form.slug.trim() || slugify(form.name),
                 industry: industryToStore,
                 status: form.status,
@@ -479,6 +558,30 @@ export default function CreateDesignation({
                                 </span>
                             </div>
 
+                            {/* Industry */}
+                            <div className="designation-form-group">
+                                <label htmlFor="desig_industry">
+                                    Industry
+                                </label>
+                                <div className="designation-input-wrapper">
+                                    <Layers
+                                        size={15}
+                                        className="designation-input-icon"
+                                    />
+                                    <input
+                                        id="desig_industry"
+                                        type="text"
+                                        className="designation-input with-icon readonly"
+                                        value={form.industry || activeCompany?.industry || "Loading company industry..."}
+                                        disabled
+                                        readOnly
+                                    />
+                                </div>
+                                <span className="designation-help-text">
+                                    Industry is automatically determined by your active company.
+                                </span>
+                            </div>
+
                             {/* Designation Code */}
                             <div className="designation-form-group">
                                 <label htmlFor="designation_code">
@@ -494,16 +597,9 @@ export default function CreateDesignation({
                                         type="text"
                                         className="designation-input with-icon"
                                         value={form.designation_code}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                designation_code: e.target.value.toUpperCase(),
-                                            })
-                                        }
                                         placeholder="e.g. DES-001"
                                         disabled
                                         readOnly
-
                                     />
                                 </div>
                                 <span className="designation-help-text">
@@ -512,40 +608,6 @@ export default function CreateDesignation({
                                 {errors.designation_code && (
                                     <span className="designation-error-text">
                                         {errors.designation_code}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Designation Name */}
-                            <div className="designation-form-group">
-                                <label htmlFor="desig_name">
-                                    Designation Name{" "}
-                                    <span className="required-mark">*</span>
-                                </label>
-                                <div className="designation-input-wrapper">
-                                    <Briefcase
-                                        size={15}
-                                        className="designation-input-icon"
-                                    />
-                                    <input
-                                        id="desig_name"
-                                        type="text"
-                                        className={`designation-input with-icon ${
-                                            errors.name ? "error" : ""
-                                        }`}
-                                        placeholder="e.g. Senior Property Consultant"
-                                        value={form.name}
-                                        onChange={handleNameChange}
-                                        autoFocus={!isEditing}
-                                    />
-                                </div>
-                                {errors.name ? (
-                                    <span className="designation-error-text">
-                                        {errors.name}
-                                    </span>
-                                ) : (
-                                    <span className="designation-help-text">
-                                        Primary job title or organizational role.
                                     </span>
                                 )}
                             </div>
@@ -595,30 +657,103 @@ export default function CreateDesignation({
                                 )}
                             </div>
 
-                            
-
-                            {/* Industry / Role Category */}
+                            {/* Grade */}
                             <div className="designation-form-group">
-                                <label htmlFor="desig_industry">
-                                    Industry / Domain
+                                <label htmlFor="desig_grade">
+                                    Grade <span className="required-mark">*</span>
                                 </label>
-                                <div className="designation-input-wrapper">
+                                <div className={`designation-input-wrapper${errors.grade_id ? " has-error" : ""}`}>
                                     <Layers
                                         size={15}
                                         className="designation-input-icon"
                                     />
-                                    <input
-                                        id="desig_industry"
-                                        type="text"
-                                        className="designation-input with-icon readonly"
-                                        value={form.industry || activeCompany?.industry || "Loading company industry..."}
-                                        disabled
-                                        readOnly
+                                    <select
+                                        id="desig_grade"
+                                        className={`designation-select${errors.grade_id ? " error" : ""}`}
+                                        value={form.grade_id}
+                                        onChange={handleGradeChange}
+                                        disabled={!form.department_id || isLoadingGrades || grades.length === 0}
+                                    >
+                                        <option value="">
+                                            {isLoadingGrades
+                                                ? "Loading grades..."
+                                                : form.department_id
+                                                  ? grades.length > 0
+                                                      ? "— Select Grade —"
+                                                      : gradesError
+                                                        ? "Unable to load grades"
+                                                        : "No grades available"
+                                                  : "Select a department first"}
+                                        </option>
+                                        {grades.map((grade) => (
+                                            <option
+                                                key={grade.id}
+                                                value={grade.id}
+                                            >
+                                                {grade.grade_name} ({grade.grade_code})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown
+                                        size={15}
+                                        className="designation-select-chevron"
                                     />
                                 </div>
-                                <span className="designation-help-text">
-                                   Industry is automatically determined by your active company.
-                                </span>
+                                {errors.grade_id ? (
+                                    <span className="designation-error-text">
+                                        {errors.grade_id}
+                                    </span>
+                                ) : gradesError ? (
+                                    <span className="designation-error-text">
+                                        {gradesError}
+                                    </span>
+                                ) : !form.department_id ? (
+                                    <span className="designation-help-text">
+                                        Select a department to load its grades.
+                                    </span>
+                                ) : grades.length === 0 && !isLoadingGrades ? (
+                                    <span className="designation-help-text">
+                                        No grades are available for this department.
+                                    </span>
+                                ) : (
+                                    <span className="designation-help-text">
+                                        Grade available for the selected department.
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Designation Name */}
+                            <div className="designation-form-group">
+                                <label htmlFor="desig_name">
+                                    Designation Name{" "}
+                                    <span className="required-mark">*</span>
+                                </label>
+                                <div className="designation-input-wrapper">
+                                    <Briefcase
+                                        size={15}
+                                        className="designation-input-icon"
+                                    />
+                                    <input
+                                        id="desig_name"
+                                        type="text"
+                                        className={`designation-input with-icon ${
+                                            errors.name ? "error" : ""
+                                        }`}
+                                        placeholder="e.g. Senior Property Consultant"
+                                        value={form.name}
+                                        onChange={handleNameChange}
+                                        autoFocus={!isEditing}
+                                    />
+                                </div>
+                                {errors.name ? (
+                                    <span className="designation-error-text">
+                                        {errors.name}
+                                    </span>
+                                ) : (
+                                    <span className="designation-help-text">
+                                        Primary job title or organizational role.
+                                    </span>
+                                )}
                             </div>
 
                             {/* Status Dropdown */}

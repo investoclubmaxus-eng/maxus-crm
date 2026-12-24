@@ -1,9 +1,11 @@
-<h1>Employment Offer — {{ $application->designation?->name ?? 'Your New Role' }}</h1>
+<h1>{{ \Illuminate\Support\Str::contains(\Illuminate\Support\Str::lower((string) $approval->employment_type), 'intern') ? 'Internship Offer' : 'Employment Offer' }} — {{ $application->designation?->name ?? 'Your New Role' }}</h1>
 
 <p>Dear {{ $application->first_name }},</p>
 
 <p>
-    Congratulations! We are pleased to offer you employment with <strong>{{ $companyName }}</strong>.
+    Congratulations! We are pleased to offer you
+    {{ \Illuminate\Support\Str::contains(\Illuminate\Support\Str::lower((string) $approval->employment_type), 'intern') ? 'an internship' : 'employment' }}
+    with <strong>{{ $companyName }}</strong>.
     Please review the approved offer details below and submit the requested onboarding documents through our secure portal.
 </p>
 
@@ -21,12 +23,33 @@
         <td class="interview-detail-label">Branch / Location</td>
         <td class="interview-detail-value">{{ $approval->work_location ?? $application->branch?->name ?? '—' }}</td>
     </tr>
-    <tr>
-        <td class="interview-detail-label">Approved Annual CTC</td>
-        <td class="interview-detail-value">
-            <strong>₹{{ number_format((float) ($approval->approved_ctc ?? $approval->proposed_ctc), 2) }} {{ $approval->currency ?? 'INR' }}</strong>
-        </td>
-    </tr>
+    @if(\Illuminate\Support\Str::contains(\Illuminate\Support\Str::lower((string) $approval->employment_type), 'intern'))
+        <tr>
+            <td class="interview-detail-label">Approved Stipend</td>
+            <td class="interview-detail-value">
+                <strong>₹{{ number_format((float) $approval->stipend_amount, 2) }} {{ $approval->currency ?? 'INR' }} per {{ $approval->stipend_period }}</strong>
+            </td>
+        </tr>
+        <tr>
+            <td class="interview-detail-label">Internship Duration</td>
+            <td class="interview-detail-value">{{ $approval->internship_duration }}</td>
+        </tr>
+        <tr>
+            <td class="interview-detail-label">Reporting Supervisor</td>
+            <td class="interview-detail-value">{{ $approval->reporting_manager }}</td>
+        </tr>
+        <tr>
+            <td class="interview-detail-label">Reporting Supervisor</td>
+            <td class="interview-detail-value">{{ $approval->reporting_manager }}</td>
+        </tr>
+    @else
+        <tr>
+            <td class="interview-detail-label">Approved Annual CTC</td>
+            <td class="interview-detail-value">
+                <strong>₹{{ number_format((float) ($approval->approved_ctc ?? $approval->proposed_ctc), 2) }} {{ $approval->currency ?? 'INR' }}</strong>
+            </td>
+        </tr>
+    @endif
     <tr>
         <td class="interview-detail-label">Joining Date</td>
         <td class="interview-detail-value">
@@ -56,15 +79,23 @@
     @endif
 </p>
 
+@php
+    $deadlineHours = $submissionDeadlineHours
+        ?? (isset($submissionDeadlineDays) ? (int) $submissionDeadlineDays * 24 : \App\Models\HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS);
+@endphp
+
 <h2>Documents Required for Onboarding</h2>
-<p>Please upload the following within {{ $submissionDeadlineDays }} days of receiving this offer:</p>
+<p>
+    Please upload the following within {{ $deadlineHours }} hours of receiving this offer.
+    The secure link expires on
+    <strong>{{ $approval->document_upload_token_expires_at?->format('d M Y, h:i A') ?? '—' }}</strong>.
+</p>
 <ul>
     @forelse($requiredDocuments as $document)
         <li>{{ $document }}</li>
     @empty
-        <li>Aadhaar Card</li>
-        <li>PAN Card</li>
-        <li>Bank Account Details (Account Number and IFSC)</li>
+        <li>Masked Aadhaar document (showing the last four digits only)</li>
+        <li>Bank statements for the previous three months (three monthly files or one combined PDF)</li>
     @endforelse
 </ul>
 

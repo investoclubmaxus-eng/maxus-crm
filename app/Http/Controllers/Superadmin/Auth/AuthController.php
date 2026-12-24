@@ -7,6 +7,7 @@ use App\Http\Requests\Superadmin\Auth\LoginRequest;
 use App\Http\Requests\Superadmin\Auth\UpdatePasswordRequest;
 use App\Http\Requests\Superadmin\Auth\UpdateProfileRequest;
 use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\User;
 use App\Services\Superadmin\Settings\FileStorageSettingService;
 use App\Services\Superadmin\Settings\SecuritySettingService;
@@ -17,12 +18,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use App\Models\Company;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-
 
 class AuthController extends Controller
 {
@@ -144,6 +142,7 @@ class AuthController extends Controller
             'email',
             $credentials['email']
         )
+            ->whereIn('user_type', ['Super Admin', 'Admin', 'Sub Admin'])
             ->where(
                 'status',
                 'active'
@@ -385,7 +384,6 @@ class AuthController extends Controller
     //             return $this->industryNotAvailableResponse();
     //         }
 
-
     //         // If admin has 2 or more companies: require company selection popup
     //         $selectionToken = Str::random(64);
     //         $cacheKey = 'login_company:'.hash('sha256', $selectionToken);
@@ -403,7 +401,7 @@ class AuthController extends Controller
     //             'message' => 'Please select a company to continue.',
     //             'requires_company_selection' => true,
     //             'company_selection_token' => $selectionToken,
-    //             'companies' => $realEstateCompanies->map(fn ($company) => [                    
+    //             'companies' => $realEstateCompanies->map(fn ($company) => [
     //                 'id' => $company->id,
     //                 'name' => $company->name,
     //                 'code' => $company->code ?? null,
@@ -417,97 +415,92 @@ class AuthController extends Controller
     //     ], 403);
     // }
 
-    
-private function completeLogin(
-    User $user,
-    bool $rememberMe,
-    Request $request
-): JsonResponse {
-    $normalizedType = strtolower(
-        str_replace(' ', '_', (string) $user->user_type)
-    );
-
-    if ($normalizedType === 'super_admin') {
-        return $this->issueLoginResponse(
-            $user,
-            null,
-            $rememberMe,
-            $request
+    private function completeLogin(
+        User $user,
+        bool $rememberMe,
+        Request $request
+    ): JsonResponse {
+        $normalizedType = strtolower(
+            str_replace(' ', '_', (string) $user->user_type)
         );
-    }
 
-    if ($normalizedType !== 'admin') {
-        return response()->json([
-            'success' => false,
-            'message' => 'Your account role is not authorized to log in.',
-        ], 403);
-    }
-
-    // Get every active company this admin is authorized to access.
-    $companies = $this->getEligibleCompanies($user)->values();
-
-    if ($companies->isEmpty()) {
-        return response()->json([
-            'success' => false,
-            'message' => 'You do not have access to any active company.',
-            'code' => 'no_active_company',
-        ], 403);
-    }
-
-    // If there is only one company, validate its industry before login.
-    if ($companies->count() === 1) {
-        $company = $companies->first();
-
-        if (! $this->isRealEstateIndustry($company)) {
-            return $this->industryNotAvailableResponse();
+        if ($normalizedType === 'super_admin') {
+            return $this->issueLoginResponse(
+                $user,
+                null,
+                $rememberMe,
+                $request
+            );
         }
 
-        return $this->issueLoginResponse(
-            $user,
-            $company,
-            $rememberMe,
-            $request
+        if ($normalizedType !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account role is not authorized to log in.',
+            ], 403);
+        }
+
+        // Get every active company this admin is authorized to access.
+        $companies = $this->getEligibleCompanies($user)->values();
+
+        if ($companies->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have access to any active company.',
+                'code' => 'no_active_company',
+            ], 403);
+        }
+
+        // If there is only one company, validate its industry before login.
+        if ($companies->count() === 1) {
+            $company = $companies->first();
+
+            if (! $this->isRealEstateIndustry($company)) {
+                return $this->industryNotAvailableResponse();
+            }
+
+            return $this->issueLoginResponse(
+                $user,
+                $company,
+                $rememberMe,
+                $request
+            );
+        }
+
+        // Multiple companies: show ALL eligible companies.
+        $selectionToken = Str::random(64);
+
+        $cacheKey = 'login_company:'.hash(
+            'sha256',
+            $selectionToken
         );
+
+        Cache::put(
+            $cacheKey,
+            [
+                'user_id' => $user->id,
+                'remember_me' => $rememberMe,
+                'allowed_company_ids' => $companies
+                    ->pluck('id')
+                    ->values()
+                    ->all(),
+            ],
+            now()->addMinutes(10)
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Please select a company to continue.',
+            'requires_company_selection' => true,
+            'company_selection_token' => $selectionToken,
+            'companies' => $companies->map(fn ($company) => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'code' => $company->code ?? null,
+                'industry' => $company->industry ?? null,
+            ])->values(),
+        ]);
     }
-
-    // Multiple companies: show ALL eligible companies.
-    $selectionToken = Str::random(64);
-
-    $cacheKey = 'login_company:' . hash(
-        'sha256',
-        $selectionToken
-    );
-
-    Cache::put(
-        $cacheKey,
-        [
-            'user_id' => $user->id,
-            'remember_me' => $rememberMe,
-            'allowed_company_ids' => $companies
-                ->pluck('id')
-                ->values()
-                ->all(),
-        ],
-        now()->addMinutes(10)
-    );
-
-    return response()->json([
-        'success' => true,
-        'message' => 'Please select a company to continue.',
-        'requires_company_selection' => true,
-        'company_selection_token' => $selectionToken,
-        'companies' => $companies->map(fn ($company) => [
-            'id' => $company->id,
-            'name' => $company->name,
-            'code' => $company->code ?? null,
-            'industry' => $company->industry ?? null,
-        ])->values(),
-    ]);
-}
-
-
-
-    
 
     /**
      * Issue authenticated Sanctum token and user/company payload.
@@ -527,8 +520,8 @@ private function completeLogin(
             'module' => 'Authentication',
             'action' => 'login',
             'description' => $company
-                ? $user->name . ' logged into company ' . $company->name . '.'
-                : $user->name . ' logged into the platform.',
+                ? $user->name.' logged into company '.$company->name.'.'
+                : $user->name.' logged into the platform.',
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
             'metadata' => [
@@ -583,7 +576,7 @@ private function completeLogin(
      */
     public function selectCompany(Request $request): JsonResponse
     {
-        
+
         $request->validate([
             'company_id' => ['required', 'integer'],
             'company_selection_token' => ['nullable', 'string'],
@@ -628,7 +621,6 @@ private function completeLogin(
             ], 401);
         }
 
-        
         $companies = $this->getEligibleCompanies($user);
 
         $company = $companies->firstWhere(
@@ -655,9 +647,6 @@ private function completeLogin(
         );
 
     }
-
-
-  
 
     private function isRealEstateIndustry(?Company $company): bool
     {
@@ -711,7 +700,6 @@ private function completeLogin(
                     ->where('company_user_access.status', 'active');
             });
 
-
         return $query->select([
             'companies.id',
             'companies.name',
@@ -719,12 +707,11 @@ private function completeLogin(
             'companies.industry',
             'companies.logo_path',
         ])
-        ->when(Schema::hasColumn('companies', 'database'), function ($q) {
-            $q->addSelect('companies.database');
-        })
-        ->get();
+            ->when(Schema::hasColumn('companies', 'database'), function ($q) {
+                $q->addSelect('companies.database');
+            })
+            ->get();
     }
-
 
     // details of login user function
     public function user(Request $request): JsonResponse

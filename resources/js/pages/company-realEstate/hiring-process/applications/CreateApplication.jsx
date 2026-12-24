@@ -323,10 +323,16 @@ export default function CreateApplication({
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => {
-            const updated = {
-                ...prev,
-                [name]: value,
-            };
+        const sanitizedValue =
+            name === 'phone' || name === 'alternate_phone'
+                ? value.replace(/\D/g, '').slice(0, 10)
+                : value;
+
+        const updated = {
+            ...prev,
+            [name]: sanitizedValue,
+        };
+        
 
             // If department changes, reset designation if it doesn't belong to the new department
             if (name === "department_id") {
@@ -343,6 +349,7 @@ export default function CreateApplication({
                     updated.department_id = String(chosenDesig.department_id);
                 }
             }
+
 
             return updated;
         });
@@ -668,12 +675,18 @@ export default function CreateApplication({
                                 <Phone size={15} className="field-icon" />
                                 <input
                                     id="phone"
-                                    type="text"
+                                    type="tel"
                                     name="phone"
+                                    inputMode="numeric"
+                                    pattern="[0-9]{10}"
+                                    minLength={10}
+                                    maxLength={10}
                                     value={form.phone}
-                                    onChange={handleChange}
-                                    placeholder="e.g. +91 9876543210"
-                                    maxLength={30}
+                                    onChange={(e) => {
+                                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                        setForm((prev) => ({ ...prev, phone: digitsOnly }));
+                                    }}
+                                    placeholder="e.g. 9876543210"
                                 />
                             </div>
                             {errors.phone && (
@@ -688,12 +701,16 @@ export default function CreateApplication({
                                 <Phone size={15} className="field-icon" />
                                 <input
                                     id="alternate_phone"
-                                    type="text"
+                                    type="tel"
                                     name="alternate_phone"
+                                    inputMode="numeric"
+                                    pattern="[0-9]{10}"
+                                    minLength={10}
+                                    maxLength={10}
                                     value={form.alternate_phone}
                                     onChange={handleChange}
                                     placeholder="Optional secondary phone"
-                                    maxLength={30}
+                                   
                                 />
                             </div>
                         </div>
@@ -963,7 +980,7 @@ export default function CreateApplication({
                     <div className="application-form-grid">
                         {/* 1. Resume / Portfolio Link */}
                         <div className="application-form-group full-width">
-                            <label>Resume / Portfolio Link</label>
+                            <label>Resume / Portfolio Link <span className="required">*</span></label>
 
                             <div className="application-resume-actions">
                                 {/* Download Resume Button */}
@@ -975,6 +992,7 @@ export default function CreateApplication({
                                         rel="noopener noreferrer"
                                         className="application-resume-button download"
                                         title="Download candidate resume"
+                                        required
                                     >
                                         <Download size={16} />
                                         Download Resume

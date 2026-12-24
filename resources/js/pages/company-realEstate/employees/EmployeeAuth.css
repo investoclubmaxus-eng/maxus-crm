@@ -1,0 +1,335 @@
+.employee-auth-shell,
+.employee-portal-shell {
+    min-height: 100vh;
+    background: #f3f6fb;
+    color: #172033;
+    font-family: inherit;
+}
+
+.employee-auth-shell {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.employee-auth-card {
+    width: min(100%, 440px);
+    padding: 36px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
+.employee-auth-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #1267e8;
+}
+
+.employee-auth-eyebrow {
+    margin: 20px 0 5px;
+    color: #1267e8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+}
+
+.employee-auth-card h1,
+.employee-portal-title h1 {
+    margin: 0;
+    color: #172033;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.employee-auth-description {
+    margin: 9px 0 26px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.employee-auth-field {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 18px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.employee-auth-field > input,
+.employee-auth-input,
+.employee-auth-password {
+    min-height: 44px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.employee-auth-field > input,
+.employee-auth-input input,
+.employee-auth-password input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    color: #172033;
+    font: inherit;
+    font-weight: 400;
+}
+
+.employee-auth-field > input {
+    padding: 0 12px;
+}
+
+.employee-auth-input,
+.employee-auth-password {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+}
+
+.employee-auth-input svg {
+    flex: 0 0 auto;
+    color: #94a3b8;
+}
+
+.employee-auth-password button {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.employee-auth-submit {
+    width: 100%;
+    height: 44px;
+    margin-top: 6px;
+    border: 1px solid #1267e8;
+    border-radius: 8px;
+    background: #1267e8;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.employee-auth-submit:hover {
+    background: #0d54c2;
+}
+
+.employee-auth-submit:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.employee-auth-back {
+    display: block;
+    margin: 20px auto 0;
+    border: 0;
+    background: transparent;
+    color: #1267e8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.employee-auth-error {
+    margin: 0 0 18px;
+    padding: 11px 13px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+}
+
+.employee-portal-header {
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 6vw;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.employee-portal-header > div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.employee-portal-brand {
+    color: #1267e8;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.employee-portal-company {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.employee-portal-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.employee-portal-content {
+    width: min(100% - 32px, 980px);
+    margin: 36px auto;
+}
+
+.employee-portal-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.employee-portal-title .employee-auth-eyebrow {
+    margin: 0 0 4px;
+}
+
+.employee-portal-card {
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.employee-portal-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.employee-portal-card-heading h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.employee-status {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.employee-status--active {
+    background: #dcfce7;
+    color: #166534;
+}
+.employee-status--in_progress {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+.employee-status--inactive {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.employee-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 28px;
+    margin: 22px 0 0;
+}
+
+.employee-profile-grid dt {
+    margin-bottom: 5px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.employee-profile-grid dd {
+    margin: 0;
+    color: #172033;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.employee-pending-notice {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    background: #fffbeb;
+    color: #854d0e;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.employee-password-change-description {
+    max-width: 640px;
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.employee-change-password-form {
+    display: grid;
+    gap: 18px;
+    width: min(100%, 480px);
+    margin-top: 24px;
+}
+
+.employee-change-password-form .employee-auth-field {
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .employee-auth-card {
+        padding: 28px 22px;
+    }
+
+    .employee-portal-header {
+        padding: 0 16px;
+    }
+
+    .employee-portal-header > div {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .employee-portal-content {
+        margin-top: 24px;
+    }
+
+    .employee-profile-grid {
+        grid-template-columns: 1fr;
+        gap: 17px;
+    }
+}

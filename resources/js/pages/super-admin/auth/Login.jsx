@@ -15,6 +15,7 @@ import "./Login.css";
 export default function Login({
     onForgotPassword,
     onLogin,
+    onEmployeeLogin,
 }) {
 
     // =====================================================
@@ -1414,6 +1415,14 @@ if (response.data?.requires_company_selection === true) {
                                         ? "Signing in..."
                                         : "Login"}
 
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="maxus-employee-login-link"
+                                    onClick={onEmployeeLogin}
+                                >
+                                    Employee Login
                                 </button>
 
                             </form>

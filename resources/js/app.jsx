@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 /*
@@ -64,6 +64,18 @@ import Applications      from './pages/company-realEstate/hiring-process/applica
 import CreateApplication from './pages/company-realEstate/hiring-process/applications/CreateApplication';
 import ViewApplication   from './pages/company-realEstate/hiring-process/applications/ViewApplication';
 import Interviews        from './pages/company-realEstate/hiring-process/interviews/Interviews';
+import BgvCandidates     from './pages/company-realEstate/hiring-process/bgv/BgvCandidates';
+import BgvCandidateDetails from './pages/company-realEstate/hiring-process/bgv/BgvCandidateDetails';
+import OfferLetterTemplates from './pages/company-realEstate/hiring-process/offer-letter-templates/OfferLetterTemplates';
+import Candidates from './pages/company-realEstate/hiring-process/candidates/Candidates';
+import CandidateDetails from './pages/company-realEstate/hiring-process/candidates/CandidateDetails';
+import CreateCandidate from './pages/company-realEstate/hiring-process/candidates/CreateCandidate';
+import Employees from './pages/company-realEstate/employees/Employees';
+import EmployeeDetails from './pages/company-realEstate/employees/EmployeeDetails';
+import EmployeeEdit from './pages/company-realEstate/employees/EmployeeEdit';
+import EmployeeCodeSettings from './pages/company-realEstate/EmployeeCodeSettings';
+import EmployeeLogin from './pages/company-realEstate/employees/EmployeeLogin';
+import EmployeePortal from './pages/company-realEstate/employees/EmployeePortal';
 import ScheduleInterview from './pages/company-realEstate/hiring-process/interviews/ScheduleInterview';
 import TechnicalEvaluationPage from './pages/company-realEstate/hiring-process/interviews/TechnicalEvaluationPage';
 import ManagementEvaluationPage from './pages/company-realEstate/hiring-process/interviews/ManagementEvaluationPage';
@@ -193,6 +205,25 @@ function App() {
         }
     };
 
+    const handleEmployeeLogin = () => {
+        setIsAuthenticated(true);
+        setUserType('employee');
+        navigateTo('/employee/dashboard');
+    };
+
+    const handleEmployeeLogout = useCallback(() => {
+        localStorage.removeItem('auth_token');
+        sessionStorage.removeItem('auth_token');
+        localStorage.removeItem('user');
+        sessionStorage.removeItem('user');
+        localStorage.removeItem('active_company');
+        sessionStorage.removeItem('active_company');
+        setIsAuthenticated(false);
+        setUserType(null);
+        window.history.pushState({}, '', '/employee/login');
+        setCurrentPath('/employee/login');
+    }, []);
+
 
     /*
     |--------------------------------------------------------------------------
@@ -259,6 +290,21 @@ function App() {
         return <ManagementEvaluationPage />;
     }
 
+    if (currentPath === '/employee/login') {
+        if (isAuthenticated && userType === 'employee') {
+            navigateTo('/employee/dashboard');
+
+            return null;
+        }
+
+        return (
+            <EmployeeLogin
+                navigateTo={navigateTo}
+                onLogin={handleEmployeeLogin}
+            />
+        );
+    }
+
 
     /*
     |--------------------------------------------------------------------------
@@ -269,6 +315,7 @@ function App() {
     const isCompanyAppPage =
         currentPath === '/company/dashboard' ||
         currentPath.startsWith('/company/');
+    const isEmployeeDashboard = currentPath === '/employee/dashboard';
 
     /*
     |--------------------------------------------------------------------------
@@ -296,7 +343,7 @@ function App() {
         /^\/companies\/(\d+)\/edit$/
     );
 
-    const isAppPage = isSuperAdminAppPage || isCompanyAppPage;
+    const isAppPage = isSuperAdminAppPage || isCompanyAppPage || isEmployeeDashboard;
 
 
     /*
@@ -307,7 +354,19 @@ function App() {
 
     if (isAppPage && !isAuthenticated) {
 
-        navigateTo('/');
+        navigateTo(isEmployeeDashboard ? '/employee/login' : '/');
+
+        return null;
+    }
+
+    if (userType === 'employee' && !isEmployeeDashboard) {
+        navigateTo('/employee/dashboard');
+
+        return null;
+    }
+
+    if (isEmployeeDashboard && userType !== 'employee') {
+        navigateTo(userType === 'admin' ? '/company/dashboard' : '/dashboard');
 
         return null;
     }
@@ -354,6 +413,10 @@ function App() {
 
         setSidebarOpen(false);
     };
+
+    if (isEmployeeDashboard) {
+        return <EmployeePortal onLogout={handleEmployeeLogout} />;
+    }
 
 
     /*
@@ -454,6 +517,24 @@ function App() {
 
                         const isInterviewSchedule = currentPath === '/company/hiring-process/interviews/schedule' || currentPath.startsWith('/company/hiring-process/interviews/schedule');
                         const isInterviewList = currentPath === '/company/hiring-process/interviews';
+                        const routePath = currentPath.split('?')[0];
+                        const isEmployeeCodeSettings = routePath === '/company/employee-code-settings';
+                        const isOfferLetterTemplates = routePath === '/company/hiring-process/offer-letter-templates';
+                        const isEmployees = routePath === '/company/employees';
+                        const employeeEditMatch = routePath.match(/^\/company\/employees\/(\d+)\/edit$/);
+                        const isEmployeeEdit = Boolean(employeeEditMatch);
+                        const employeeDetailsMatch = routePath.match(/^\/company\/employees\/(\d+)$/);
+                        const isEmployeeDetails = Boolean(employeeDetailsMatch);
+                        const isCandidates = routePath === '/company/candidates';
+                        const candidateEditMatch = routePath.match(/^\/company\/candidates\/(\d+)\/edit$/);
+                        const isCandidateEdit = Boolean(candidateEditMatch);
+                        const candidateDetailsMatch = routePath.match(/^\/company\/candidates\/(\d+)$/);
+                        const isCandidateDetails = Boolean(candidateDetailsMatch);
+                        const candidateCreateMatch = routePath.match(/^\/company\/candidates\/create\/(\d+)$/);
+                        const isCandidateCreate = Boolean(candidateCreateMatch);
+                        const bgvDetailsMatch = routePath.match(/^\/company\/hiring-process\/bgv\/(\d+)$/);
+                        const isBgvDetails = Boolean(bgvDetailsMatch);
+                        const isBgvList = routePath === '/company/hiring-process/bgv';
 
                         let breadcrumbTitle = storedCompany?.name
                             ? `${storedCompany.name} Dashboard`
@@ -634,6 +715,42 @@ function App() {
                                 { label: 'Hiring Process', path: '/company/hiring-process/applications' },
                                 { label: 'Applications', path: '/company/hiring-process/applications' },
                             ];
+                        } else if (isEmployeeCodeSettings) {
+                            breadcrumbTitle = "Employee Code Settings";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Organization Setup', path: '/company/employee-code-settings' },
+                                { label: 'Employee Code Settings', path: '/company/employee-code-settings' },
+                            ];
+                        } else if (isOfferLetterTemplates) {
+                            breadcrumbTitle = "Offer Letter Templates";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Offer Letter Templates', path: currentPath },
+                            ];
+                        } else if (isEmployees) {
+                            breadcrumbTitle = "Employees";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Employees', path: currentPath },
+                            ];
+                        } else if (isBgvList) {
+                            breadcrumbTitle = "Background Verification";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Background Verification', path: currentPath },
+                            ];
+                        } else if (isBgvDetails) {
+                            breadcrumbTitle = "BGV Candidate Details";
+                            breadcrumbItems = [
+                                { label: 'Dashboard', path: '/company/dashboard' },
+                                { label: 'Hiring Process', path: '/company/hiring-process/applications' },
+                                { label: 'Background Verification', path: `/company/hiring-process/bgv${window.location.search}` },
+                                { label: 'Candidate Details', path: currentPath },
+                            ];
                         } else if (isInterviewSchedule) {
                             breadcrumbTitle = "Schedule Interview";
                             breadcrumbItems = [
@@ -805,6 +922,61 @@ function App() {
                                         />
                                     ) : isApplicationList ? (
                                         <Applications
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isEmployeeCodeSettings ? (
+                                        <EmployeeCodeSettings company={storedCompany} />
+                                    ) : isOfferLetterTemplates ? (
+                                        <OfferLetterTemplates company={storedCompany} />
+                                    ) : isEmployeeDetails ? (
+                                        <EmployeeDetails
+                                            navigateTo={navigateTo}
+                                            employeeId={employeeDetailsMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isEmployeeEdit ? (
+                                        <EmployeeEdit
+                                            navigateTo={navigateTo}
+                                            employeeId={employeeEditMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isEmployees ? (
+                                        <Employees
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isCandidateEdit ? (
+                                        <CreateCandidate
+                                            navigateTo={navigateTo}
+                                            candidateId={candidateEditMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isCandidateDetails ? (
+                                        <CandidateDetails
+                                            navigateTo={navigateTo}
+                                            candidateId={candidateDetailsMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isCandidateCreate ? (
+                                        <CreateCandidate
+                                            navigateTo={navigateTo}
+                                            offerLetterId={candidateCreateMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isCandidates ? (
+                                        <Candidates
+                                            navigateTo={navigateTo}
+                                            company={storedCompany}
+                                        />
+                                    ) : isBgvDetails ? (
+                                        <BgvCandidateDetails
+                                            navigateTo={navigateTo}
+                                            caseId={bgvDetailsMatch[1]}
+                                            company={storedCompany}
+                                        />
+                                    ) : isBgvList ? (
+                                        <BgvCandidates
                                             navigateTo={navigateTo}
                                             company={storedCompany}
                                         />

@@ -168,11 +168,6 @@
     color: #f59e0b;
 }
 
-.grades-stat-icon-wrapper.purple {
-    background: #f3e8ff;
-    color: #9333ea;
-}
-
 .grades-stat-info {
     min-width: 0;
 }
@@ -366,55 +361,9 @@
     font-size: 12px;
 }
 
-/* Grade Name cell */
-.grade-name-cell {
-    display: flex;
-    flex-direction: column;
-}
-
 .grade-primary-name {
     font-weight: 600;
     color: #0f172a;
-}
-
-.grade-slug-text {
-    font-size: 11px;
-    color: #94a3b8;
-    margin-top: 1px;
-}
-
-/* Assigned Designations Pills */
-.grade-designations-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    max-width: 380px;
-}
-
-.grade-desig-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
-    background: #f1f5f9;
-    color: #334155;
-    border: 1px solid #e2e8f0;
-    border-radius: 5px;
-    font-size: 11px;
-    font-weight: 500;
-}
-
-.grade-desig-chip.more {
-    background: #e0f2fe;
-    color: #0369a1;
-    border-color: #bae6fd;
-    font-weight: 600;
-}
-
-.grade-no-desigs {
-    color: #94a3b8;
-    font-size: 12px;
-    font-style: italic;
 }
 
 /* Status Pill */

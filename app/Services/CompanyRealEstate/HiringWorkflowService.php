@@ -2,8 +2,15 @@
 
 namespace App\Services\CompanyRealEstate;
 
+use App\Exceptions\CandidateOnboardingLinkExpiredException;
 use App\Jobs\SendHiringWorkflowEmail;
+use App\Models\BgvCheck;
+use App\Models\BgvStatusHistory;
+use App\Models\Candidate;
+use App\Models\CandidateLoiDocument;
+use App\Models\CandidateLoiSubmission;
 use App\Models\Company;
+use App\Models\Employee;
 use App\Models\HiringApproval;
 use App\Models\HiringWorkflowEmailLog;
 use App\Models\InterviewEvaluation;
@@ -17,6 +24,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -32,13 +40,15 @@ class HiringWorkflowService
     ];
 
     private const DEFAULT_DOCUMENTS = [
-        'Aadhaar Card',
-        'PAN Card',
-        'Bank Account Details (Account Number and IFSC)',
+        'Masked Aadhaar document (showing the last four digits only)',
+        'PAN document',
+        'One combined bank statement PDF for the previous three months',
     ];
 
     public function __construct(
-        private InterviewScheduleService $interviewScheduleService
+        private InterviewScheduleService $interviewScheduleService,
+        private CandidateIdentityOcrProofService $identityOcrProofService,
+        private CandidateOfferLetterService $candidateOfferLetterService
     ) {}
 
     /**
@@ -266,7 +276,7 @@ class HiringWorkflowService
                     'current_stage' => 'offer',
                     'updated_by' => $evaluatorId,
                 ]);
-            } elseif ($decision === 'on_hold') {
+            } elseif (in_array($decision, ['on_hold', 'awaited'], true)) {
                 $lockedApplication->update([
                     'application_status' => 'interview',
                     'current_stage' => 'interview',
@@ -353,10 +363,14 @@ class HiringWorkflowService
 
     /**
      * @param  array{
-     *     proposed_ctc: numeric-string|int|float,
+     *     proposed_ctc?: numeric-string|int|float|null,
      *     proposed_joining_date: string,
      *     compensation_details?: ?string,
-     *     request_remarks?: ?string
+     *     request_remarks?: ?string,
+     *     stipend_amount?: numeric-string|int|float|null,
+     *     stipend_period?: ?string,
+     *     internship_duration?: ?string,
+     *     reporting_manager?: ?string
      * }  $data
      * @return array<string, mixed>
      */
@@ -375,6 +389,32 @@ class HiringWorkflowService
             ->findOrFail($applicationId);
 
         $this->assertLoiEligible($application);
+        $employmentType = $this->candidateOfferLetterService->employmentTypeForApplication($application);
+        $isInternship = $this->candidateOfferLetterService->isInternship($employmentType);
+
+        if ($isInternship) {
+            $missingInternshipTerms = collect([
+                'stipend_amount' => $data['stipend_amount'] ?? null,
+                'stipend_period' => $data['stipend_period'] ?? null,
+                'internship_duration' => $data['internship_duration'] ?? null,
+                'reporting_manager' => $data['reporting_manager'] ?? null,
+            ])->filter(fn (mixed $value): bool => blank($value))->keys()->all();
+
+            if ($missingInternshipTerms !== []) {
+                throw ValidationException::withMessages(
+                    collect($missingInternshipTerms)
+                        ->mapWithKeys(fn (string $field): array => [
+                            $field => ['Approved internship terms are required before submitting this request.'],
+                        ])
+                        ->all()
+                );
+            }
+        } elseif (blank($data['proposed_ctc'] ?? null)) {
+            throw ValidationException::withMessages([
+                'proposed_ctc' => ['Proposed annual CTC is required for non-intern candidates.'],
+            ]);
+        }
+
         $admins = $this->resolveCompanyAdminRecipients($company);
         if ($admins === []) {
             throw ValidationException::withMessages([
@@ -388,7 +428,9 @@ class HiringWorkflowService
             $application,
             $data,
             $user,
-            $rawToken
+            $rawToken,
+            $employmentType,
+            $isInternship
         ): HiringApproval {
             $lockedApplication = JobApplication::on('tenant')
                 ->where('company_id', $company->id)
@@ -444,11 +486,14 @@ class HiringWorkflowService
                 'branch_id' => $lockedApplication->branch_id,
                 'designation_id' => $lockedApplication->designation_id,
                 'department_id' => $lockedApplication->department_id,
-                'proposed_ctc' => $data['proposed_ctc'],
+                'proposed_ctc' => $isInternship ? null : $data['proposed_ctc'],
                 'currency' => 'INR',
                 'proposed_joining_date' => $data['proposed_joining_date'],
-                'employment_type' => null,
                 'work_location' => $lockedApplication->branch?->name ?? $lockedApplication->current_location,
+                'stipend_amount' => $isInternship ? $data['stipend_amount'] : null,
+                'stipend_period' => $isInternship ? $data['stipend_period'] : null,
+                'internship_duration' => $isInternship ? $data['internship_duration'] : null,
+                'reporting_manager' => $isInternship ? $data['reporting_manager'] : null,
                 'status' => 'pending',
                 'approval_token' => hash('sha256', $rawToken),
                 'approval_token_expires_at' => now()->addDays(7),
@@ -478,7 +523,12 @@ class HiringWorkflowService
                 'new_value' => [
                     'approval_id' => $approval->id,
                     'status' => 'pending',
+                    'employment_type' => $employmentType,
                     'proposed_ctc' => $approval->proposed_ctc,
+                    'stipend_amount' => $approval->stipend_amount,
+                    'stipend_period' => $approval->stipend_period,
+                    'internship_duration' => $approval->internship_duration,
+                    'reporting_manager' => $approval->reporting_manager,
                     'proposed_joining_date' => $approval->proposed_joining_date?->format('Y-m-d'),
                     'requester_id' => $user->id,
                     'requester_name' => $user->name,
@@ -586,11 +636,22 @@ class HiringWorkflowService
             $application = JobApplication::on('tenant')
                 ->where('company_id', $company->id)
                 ->findOrFail($approval->application_id);
+            $employmentType = $this->candidateOfferLetterService->employmentTypeForApplication($application);
+            $isInternship = $this->candidateOfferLetterService->isInternship($employmentType);
 
             if ($action === 'approve') {
-                if (! $approval->proposed_ctc || ! $approval->proposed_joining_date) {
+                $hasApprovedCompensation = $isInternship
+                    ? $approval->stipend_amount && $approval->stipend_period
+                        && $approval->internship_duration && $approval->reporting_manager
+                    : $approval->proposed_ctc;
+
+                if (! $hasApprovedCompensation || ! $approval->proposed_joining_date) {
                     throw ValidationException::withMessages([
-                        'approval' => ['The proposed salary and joining date must be complete before approval.'],
+                        'approval' => [
+                            $isInternship
+                                ? 'The approved stipend, stipend period, internship duration, supervisor, and joining date must be complete before approval.'
+                                : 'The proposed salary and joining date must be complete before approval.',
+                        ],
                     ]);
                 }
 
@@ -599,7 +660,7 @@ class HiringWorkflowService
                     'approved_by' => null,
                     'approved_by_name' => 'Email link reviewer',
                     'approved_at' => now(),
-                    'approved_ctc' => $approval->proposed_ctc,
+                    'approved_ctc' => $isInternship ? null : $approval->proposed_ctc,
                     'approved_joining_date' => $approval->proposed_joining_date,
                     'approval_remarks' => $remarks,
                     'remarks' => $remarks,
@@ -638,6 +699,10 @@ class HiringWorkflowService
                     'remarks' => $remarks,
                     'approved_ctc' => $approval->approved_ctc,
                     'approved_joining_date' => $approval->approved_joining_date?->format('Y-m-d'),
+                    'stipend_amount' => $approval->stipend_amount,
+                    'stipend_period' => $approval->stipend_period,
+                    'internship_duration' => $approval->internship_duration,
+                    'reporting_manager' => $approval->reporting_manager,
                 ],
                 'remarks' => $remarks,
                 'performed_by' => null,
@@ -711,16 +776,27 @@ class HiringWorkflowService
             ->where('company_id', $company->id)
             ->findOrFail($approvalId);
 
-        if ($approval->status !== 'approved' || ! $approval->approved_ctc || ! $approval->approved_joining_date) {
+        $employmentType = $this->candidateOfferLetterService->employmentTypeForApplication($application);
+        $isInternship = $this->candidateOfferLetterService->isInternship($employmentType);
+        $hasApprovedCompensation = $isInternship
+            ? $approval->stipend_amount && $approval->stipend_period
+                && $approval->internship_duration && $approval->reporting_manager
+            : $approval->approved_ctc;
+
+        if ($approval->status !== 'approved' || ! $hasApprovedCompensation || ! $approval->approved_joining_date) {
             throw ValidationException::withMessages([
-                'approval' => ['Only an approved LOI request with approved salary and joining date can be previewed.'],
+                'approval' => [
+                    $isInternship
+                        ? 'Only an approved internship request with stipend, duration, supervisor, and joining date can be previewed.'
+                        : 'Only an approved LOI request with approved salary and joining date can be previewed.',
+                ],
             ]);
         }
 
-        if (
+        if (! $isInternship && (
             (float) $approval->approved_ctc !== (float) $approval->proposed_ctc
             || $approval->approved_joining_date->toDateString() !== $approval->proposed_joining_date?->toDateString()
-        ) {
+        )) {
             throw ValidationException::withMessages([
                 'approval' => ['The approved offer terms have changed. Submit a new permission request before sending the LOI.'],
             ]);
@@ -730,13 +806,15 @@ class HiringWorkflowService
         $requiredDocuments = $this->requiredOnboardingDocuments(
             is_array($approval->required_documents_snapshot)
                 ? $approval->required_documents_snapshot
-                : $configuration['required_documents']
+                : $configuration['required_documents'],
+            $application
         );
         $departmentInstructions = $approval->department_instructions_snapshot ?: $configuration['department_instructions'];
-        $submissionDeadlineDays = (int) ($approval->submission_deadline_days_snapshot ?? $configuration['submission_deadline_days'] ?? 7);
+        $submissionDeadlineHours = HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS;
         $hrContactEmail = $approval->hr_contact_email_snapshot ?: $configuration['hr_contact_email'];
         $companyLogoUrl = $this->resolveCompanyLogoUrl($company);
-        $subject = "Employment Offer — {$application->designation?->name} at {$company->name}";
+        $subject = ($isInternship ? 'Internship Offer' : 'Employment Offer')
+            ." — {$application->designation?->name} at {$company->name}";
 
         $bodyHtml = view('emails.hiring.candidate-loi-document', [
             'application' => $application,
@@ -745,7 +823,7 @@ class HiringWorkflowService
             'uploadUrl' => '#secure-document-upload-portal-preview',
             'requiredDocuments' => $requiredDocuments,
             'departmentInstructions' => $departmentInstructions,
-            'submissionDeadlineDays' => $submissionDeadlineDays,
+            'submissionDeadlineHours' => $submissionDeadlineHours,
             'hrContactEmail' => $hrContactEmail,
             'companyLogoUrl' => $companyLogoUrl,
         ])->render();
@@ -764,6 +842,7 @@ class HiringWorkflowService
                 'designation' => $application->designation?->name,
                 'department' => $application->department?->name,
                 'branch' => $application->branch?->name ?? $approval->work_location,
+                'employment_type' => $employmentType,
             ],
             'company' => [
                 'id' => $company->id,
@@ -774,6 +853,11 @@ class HiringWorkflowService
                 'id' => $approval->id,
                 'status' => $approval->status,
                 'approved_ctc' => $approval->approved_ctc,
+                'stipend_amount' => $approval->stipend_amount,
+                'stipend_period' => $approval->stipend_period,
+                'internship_duration' => $approval->internship_duration,
+                'reporting_manager' => $approval->reporting_manager,
+                'employment_type' => $employmentType,
                 'approved_joining_date' => $approval->approved_joining_date?->format('Y-m-d'),
                 'currency' => $approval->currency ?: 'INR',
                 'work_location' => $approval->work_location ?: $application->branch?->name,
@@ -787,7 +871,8 @@ class HiringWorkflowService
                 'subject' => $subject,
                 'required_documents' => $requiredDocuments,
                 'department_instructions' => $departmentInstructions,
-                'submission_deadline_days' => $submissionDeadlineDays,
+                'submission_deadline_days' => intdiv($submissionDeadlineHours, 24),
+                'submission_deadline_hours' => $submissionDeadlineHours,
                 'hr_contact_email' => $hrContactEmail,
                 'rendered_html' => $renderedHtml,
             ],
@@ -822,16 +907,28 @@ class HiringWorkflowService
                 ->lockForUpdate()
                 ->findOrFail($approvalId);
 
-            if ($approval->status !== 'approved' || ! $approval->approved_ctc || ! $approval->approved_joining_date) {
+            $employmentType = $this->candidateOfferLetterService->employmentTypeForApplication($application);
+            $isInternship = $this->candidateOfferLetterService->isInternship($employmentType);
+
+            $hasApprovedCompensation = $isInternship
+                ? $approval->stipend_amount && $approval->stipend_period
+                    && $approval->internship_duration && $approval->reporting_manager
+                : $approval->approved_ctc;
+
+            if ($approval->status !== 'approved' || ! $hasApprovedCompensation || ! $approval->approved_joining_date) {
                 throw ValidationException::withMessages([
-                    'approval' => ['Only an approved LOI request with approved salary and joining date can generate an offer.'],
+                    'approval' => [
+                        $isInternship
+                            ? 'Only an approved internship request with stipend, duration, supervisor, and joining date can generate an LOI.'
+                            : 'Only an approved LOI request with approved salary and joining date can generate an offer.',
+                    ],
                 ]);
             }
 
-            if (
+            if (! $isInternship && (
                 (float) $approval->approved_ctc !== (float) $approval->proposed_ctc
                 || $approval->approved_joining_date->toDateString() !== $approval->proposed_joining_date?->toDateString()
-            ) {
+            )) {
                 throw ValidationException::withMessages([
                     'approval' => ['The approved offer terms have changed. Submit a new permission request before sending the LOI.'],
                 ]);
@@ -851,10 +948,7 @@ class HiringWorkflowService
 
             $configuration = $this->onboardingConfiguration($application);
             $rawUploadToken = Str::random(64);
-            $deadlineDays = $approval->submission_deadline_days_snapshot
-                ?? $configuration['submission_deadline_days']
-                ?? 7;
-            $expiresAt = now()->addDays($deadlineDays);
+            $expiresAt = now()->addHours(HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS);
 
             $approval->update([
                 'document_upload_token_hash' => hash('sha256', $rawUploadToken),
@@ -891,6 +985,10 @@ class HiringWorkflowService
                     'requested_by_name' => $user->name,
                     'approved_ctc' => $approval->approved_ctc,
                     'approved_joining_date' => $approval->approved_joining_date?->format('Y-m-d'),
+                    'stipend_amount' => $approval->stipend_amount,
+                    'stipend_period' => $approval->stipend_period,
+                    'internship_duration' => $approval->internship_duration,
+                    'reporting_manager' => $approval->reporting_manager,
                 ],
                 'remarks' => 'Final LOI email queued for delivery.',
                 'performed_by' => $user->id,
@@ -903,15 +1001,17 @@ class HiringWorkflowService
                 'required_documents' => $this->requiredOnboardingDocuments(
                     is_array($approval->required_documents_snapshot)
                         ? $approval->required_documents_snapshot
-                        : $configuration['required_documents']
+                        : $configuration['required_documents'],
+                    $application
                 ),
                 'department_instructions' => $approval->department_instructions_snapshot
                     ?: $configuration['department_instructions'],
-                'submission_deadline_days' => $deadlineDays,
+                'submission_deadline_hours' => HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS,
                 'hr_contact_email' => $approval->hr_contact_email_snapshot
                     ?: $configuration['hr_contact_email'],
                 'sent_by' => $user->id,
                 'sent_by_name' => $user->name,
+                'employment_type' => $employmentType,
             ];
 
             $emailLog = HiringWorkflowEmailLog::on('tenant')
@@ -979,62 +1079,567 @@ class HiringWorkflowService
             ->whereNotNull('loi_sent_at')
             ->firstOrFail();
 
+        $correctionRequestedAt = CandidateLoiSubmission::on('tenant')
+            ->where('hiring_approval_id', $approval->id)
+            ->value('correction_requested_at');
+
+        if ($correctionRequestedAt === null) {
+            $loiExpiresAt = $approval->loi_sent_at?->copy()
+                ->addHours(HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS);
+
+            if (
+                $loiExpiresAt
+                && $approval->document_upload_token_expires_at?->timestamp !== $loiExpiresAt->timestamp
+            ) {
+                $approval->update(['document_upload_token_expires_at' => $loiExpiresAt]);
+            }
+        }
+
         if (! $approval->document_upload_token_expires_at?->isFuture()) {
-            abort(410, 'The candidate document upload link has expired.');
+            $existingSubmission = CandidateLoiSubmission::on('tenant')
+                ->where('hiring_approval_id', $approval->id)
+                ->first();
+
+            if (
+                $existingSubmission
+                && ! in_array($existingSubmission->status, ['received', 'submitted', 'expired'], true)
+                && $existingSubmission->submitted_at === null
+            ) {
+                $previousStatus = $existingSubmission->status;
+                $expiredAt = $approval->document_upload_token_expires_at ?? now();
+
+                $existingSubmission->update([
+                    'status' => 'expired',
+                    'expired_at' => $expiredAt,
+                ]);
+
+                if (Schema::connection('tenant')->hasTable('interview_round_history')) {
+                    InterviewRoundHistory::on('tenant')->create([
+                        'application_id' => $approval->application_id,
+                        'interview_schedule_id' => null,
+                        'company_id' => $company->id,
+                        'branch_id' => $approval->branch_id,
+                        'action' => 'loi_form_expired',
+                        'old_stage' => 'loi_pending',
+                        'new_stage' => 'loi_expired',
+                        'old_value' => ['document_status' => $previousStatus],
+                        'new_value' => [
+                            'document_status' => 'expired',
+                            'expired_at' => $expiredAt->toIso8601String(),
+                        ],
+                        'remarks' => 'Candidate LOI document upload link expired after 48 hours without submission.',
+                        'performed_by' => null,
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+
+            throw new CandidateOnboardingLinkExpiredException(
+                companyName: $company->name,
+                expiredAt: $approval->document_upload_token_expires_at,
+                hrContactEmail: $approval->hr_contact_email_snapshot,
+            );
         }
 
         $application = JobApplication::on('tenant')
-            ->with(['department', 'designation', 'branch', 'documents'])
+            ->with(['department', 'designation', 'branch'])
             ->where('company_id', $company->id)
             ->findOrFail($approval->application_id);
+
+        $submission = CandidateLoiSubmission::on('tenant')->firstOrCreate(
+            ['hiring_approval_id' => $approval->id],
+            [
+                'application_id' => $application->id,
+                'company_id' => $company->id,
+                'branch_id' => $application->branch_id,
+                'status' => 'pending',
+                'bank_statement_period_end' => now()->startOfMonth()->subDay()->toDateString(),
+                'identity_verification_status' => 'pending',
+            ]
+        );
+
+        if ((int) $submission->application_id !== (int) $application->id
+            || (int) $submission->company_id !== (int) $company->id
+            || (int) $submission->branch_id !== (int) $application->branch_id) {
+            abort(404);
+        }
+
+        CandidateLoiSubmission::on('tenant')
+            ->whereKey($submission->id)
+            ->whereNull('opened_at')
+            ->update(['opened_at' => now()]);
+
+        $submission->refresh()->load('documents');
 
         return [
             'company' => $company,
             'approval' => $approval,
             'application' => $application,
-            'required_documents' => $this->requiredOnboardingDocuments(
-                is_array($approval->required_documents_snapshot)
-                    ? $approval->required_documents_snapshot
-                    : self::DEFAULT_DOCUMENTS
-            ),
+            'submission' => $submission,
         ];
     }
 
     /**
      * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $validated
      */
-    public function storeCandidateDocument(array $context, string $documentType, UploadedFile $file): JobApplicationDocument
+    public function submitCandidateDocuments(array $context, array $validated): CandidateLoiSubmission
     {
-        $requiredDocuments = $context['required_documents'];
-        $documentLabel = collect($requiredDocuments)->first(
-            fn (string $label): bool => Str::slug($label) === $documentType
-        );
+        $storedPaths = [];
 
-        if (! $documentLabel) {
-            throw ValidationException::withMessages([
-                'document_type' => ['Choose a document from the requested onboarding checklist.'],
+        try {
+            return DB::connection('tenant')->transaction(function () use (
+                $context,
+                $validated,
+                &$storedPaths
+            ): CandidateLoiSubmission {
+                $submission = CandidateLoiSubmission::on('tenant')
+                    ->lockForUpdate()
+                    ->findOrFail($context['submission']->id);
+
+                if (! in_array($submission->status, ['pending', 'correction_requested'], true)
+                    || ($submission->submitted_at && $submission->status !== 'correction_requested')) {
+                    throw ValidationException::withMessages([
+                        'submission' => ['This form has already been submitted. Contact HR if corrections are required.'],
+                    ]);
+                }
+
+                $aadhaarExtraction = $this->identityOcrProofService->resolve(
+                    $validated['aadhaar_ocr_proof'],
+                    $submission,
+                    $validated['identity_document'],
+                    'aadhaar'
+                );
+
+                if ($aadhaarExtraction['status'] === 'manual_review_required') {
+                    if (! ($validated['aadhaar_manual_review_requested'] ?? false)) {
+                        throw ValidationException::withMessages([
+                            'aadhaar_manual_review_requested' => ['Confirm that you are requesting an authorized manual review.'],
+                        ]);
+                    }
+
+                    if (
+                        trim((string) ($validated['aadhaar_name'] ?? '')) !== ''
+                        || trim((string) ($validated['aadhaar_last_four'] ?? '')) !== ''
+                    ) {
+                        throw ValidationException::withMessages([
+                            'aadhaar_name' => ['Do not enter Aadhaar details when extraction has failed; request manual review instead.'],
+                        ]);
+                    }
+                } elseif (
+                    ! is_string($validated['aadhaar_name'] ?? null)
+                    || ! is_string($validated['aadhaar_last_four'] ?? null)
+                    || ! hash_equals($aadhaarExtraction['name'], trim($validated['aadhaar_name']))
+                    || ! hash_equals($aadhaarExtraction['identifier'], $validated['aadhaar_last_four'])
+                ) {
+                    throw ValidationException::withMessages([
+                        'aadhaar_ocr_proof' => ['The Aadhaar fields do not match the scanned document. Scan the document again.'],
+                    ]);
+                }
+
+                $panExtraction = $this->identityOcrProofService->resolve(
+                    $validated['pan_ocr_proof'],
+                    $submission,
+                    $validated['pan_document'],
+                    'pan'
+                );
+
+                if ($panExtraction['status'] === 'manual_review_required') {
+                    if (! ($validated['pan_manual_review_requested'] ?? false)) {
+                        throw ValidationException::withMessages([
+                            'pan_manual_review_requested' => ['Confirm that you are requesting an authorized manual review.'],
+                        ]);
+                    }
+
+                    if (
+                        trim((string) ($validated['pan_name'] ?? '')) !== ''
+                        || trim((string) ($validated['pan_number'] ?? '')) !== ''
+                    ) {
+                        throw ValidationException::withMessages([
+                            'pan_name' => ['Do not enter PAN details when extraction has failed; request manual review instead.'],
+                        ]);
+                    }
+                } elseif (
+                    ! is_string($validated['pan_name'] ?? null)
+                    || ! is_string($validated['pan_number'] ?? null)
+                    || ! hash_equals($panExtraction['name'], trim($validated['pan_name']))
+                    || ! hash_equals($panExtraction['identifier'], strtoupper(trim($validated['pan_number'])))
+                ) {
+                    throw ValidationException::withMessages([
+                        'pan_ocr_proof' => ['The PAN fields do not match the scanned document. Scan the document again.'],
+                    ]);
+                }
+
+                $requiresPreviousEmployerOfferLetter = (float) ($context['application']->total_experience_years ?? 0) > 0;
+                $previousEmployerOfferLetter = $validated['previous_employer_offer_letter'] ?? null;
+                $hasPreviousEmployerOfferLetter = CandidateLoiDocument::on('tenant')
+                    ->where('candidate_loi_submission_id', $submission->id)
+                    ->where('document_type', 'previous_employer_offer_letter')
+                    ->exists();
+
+                if ($requiresPreviousEmployerOfferLetter && ! $previousEmployerOfferLetter && ! $hasPreviousEmployerOfferLetter) {
+                    throw ValidationException::withMessages([
+                        'previous_employer_offer_letter' => ['Upload your previous employer offer letter because your recorded experience is greater than zero.'],
+                    ]);
+                }
+
+                $documents = [
+                    [
+                        'document_type' => 'identity_verification',
+                        'file' => $validated['identity_document'],
+                        'statement_month' => null,
+                    ],
+                    [
+                        'document_type' => 'pan_card',
+                        'file' => $validated['pan_document'],
+                        'statement_month' => null,
+                    ],
+                ];
+
+                $documents[] = [
+                    'document_type' => 'bank_statement_combined',
+                    'file' => $validated['bank_statement_combined'],
+                    'statement_month' => null,
+                ];
+
+                if ($requiresPreviousEmployerOfferLetter && $previousEmployerOfferLetter) {
+                    $documents[] = [
+                        'document_type' => 'previous_employer_offer_letter',
+                        'file' => $previousEmployerOfferLetter,
+                        'statement_month' => null,
+                    ];
+                }
+
+                foreach ($validated['additional_documents'] ?? [] as $file) {
+                    $documents[] = [
+                        'document_type' => 'additional_document',
+                        'file' => $file,
+                        'statement_month' => null,
+                    ];
+                }
+
+                $directory = "candidate-loi/{$context['company']->id}/{$context['application']->id}/{$submission->id}";
+
+                foreach ($documents as $documentData) {
+                    /** @var UploadedFile $file */
+                    $file = $documentData['file'];
+                    $extension = $file->guessExtension();
+                    $mimeType = $file->getMimeType();
+                    $fileSize = $file->getSize();
+
+                    if (! $extension || ! $mimeType || $fileSize === false) {
+                        throw new RuntimeException('An uploaded candidate document could not be safely identified.');
+                    }
+
+                    $filePath = $file->storeAs(
+                        $directory,
+                        Str::uuid().'.'.strtolower($extension),
+                        'local'
+                    );
+
+                    if ($filePath === false) {
+                        throw new RuntimeException('Candidate document could not be stored securely.');
+                    }
+
+                    $storedPaths[] = $filePath;
+
+                    CandidateLoiDocument::on('tenant')->create([
+                        'candidate_loi_submission_id' => $submission->id,
+                        'document_type' => $documentData['document_type'],
+                        'statement_month' => $documentData['statement_month'],
+                        'file_path' => $filePath,
+                        'mime_type' => $mimeType,
+                        'file_size' => $fileSize,
+                        'verification_status' => 'pending',
+                    ]);
+                }
+
+                $submittedAt = now();
+                $previousSubmissionStatus = $submission->status;
+
+                $submission->update([
+                    'status' => 'received',
+                    'expired_at' => null,
+                    'submitted_at' => $submittedAt,
+                    'consent_given_at' => $submittedAt,
+                    'bank_statement_pdf_password' => $validated['bank_statement_pdf_password'] ?? null,
+                    'privacy_notice_version' => CandidateLoiSubmission::PRIVACY_NOTICE_VERSION,
+                    'identity_verification_method' => 'manual_document_review',
+                    'identity_verification_status' => 'pending',
+                    'aadhaar_name' => $aadhaarExtraction['name'],
+                    'aadhaar_last_four' => $aadhaarExtraction['identifier'],
+                    'aadhaar_ocr_status' => $aadhaarExtraction['status'] === 'extracted'
+                        ? 'extracted'
+                        : 'failed',
+                    'aadhaar_ocr_confidence' => $aadhaarExtraction['confidence'],
+                    'aadhaar_ocr_processed_at' => $submittedAt,
+                    'pan_name' => $panExtraction['name'],
+                    'pan_number' => $panExtraction['identifier'],
+                    'pan_ocr_status' => $panExtraction['status'] === 'extracted'
+                        ? 'extracted'
+                        : 'failed',
+                    'pan_ocr_confidence' => $panExtraction['confidence'],
+                    'pan_ocr_processed_at' => $submittedAt,
+                ]);
+
+                $bgvCase = $submission->bgvCase()->lockForUpdate()->first();
+                $previousBgvStatus = $bgvCase?->status ?? 'pending';
+
+                if (! $bgvCase) {
+                    $bgvCase = $submission->bgvCase()->create([
+                        'application_id' => $submission->application_id,
+                        'company_id' => $submission->company_id,
+                        'branch_id' => $submission->branch_id,
+                        'status' => 'in_progress',
+                        'started_at' => $submittedAt,
+                    ]);
+
+                    BgvStatusHistory::on('tenant')->create([
+                        'bgv_case_id' => $bgvCase->id,
+                        'verification_category' => 'overall_status',
+                        'old_status' => 'pending',
+                        'new_status' => 'in_progress',
+                        'remarks' => 'Candidate submitted all required onboarding documents; documents received and BGV moved to In Progress.',
+                        'reviewer_id' => 0,
+                        'reviewer_name' => 'System',
+                        'created_at' => $submittedAt,
+                    ]);
+                } else {
+                    if (
+                        (int) $bgvCase->application_id !== (int) $submission->application_id
+                        || (int) $bgvCase->company_id !== (int) $submission->company_id
+                        || (int) $bgvCase->branch_id !== (int) $submission->branch_id
+                    ) {
+                        abort(409, 'The BGV case does not match its candidate submission.');
+                    }
+
+                    if ($bgvCase->status === 'pending') {
+                        $bgvCase->update([
+                            'status' => 'in_progress',
+                            'started_at' => $bgvCase->started_at ?? $submittedAt,
+                        ]);
+
+                        BgvStatusHistory::on('tenant')->create([
+                            'bgv_case_id' => $bgvCase->id,
+                            'verification_category' => 'overall_status',
+                            'old_status' => $previousBgvStatus,
+                            'new_status' => 'in_progress',
+                            'remarks' => 'Candidate submitted all required onboarding documents; documents received and BGV moved to In Progress.',
+                            'reviewer_id' => 0,
+                            'reviewer_name' => 'System',
+                            'created_at' => $submittedAt,
+                        ]);
+                    } else {
+                        $bgvCase->touch();
+                    }
+                }
+
+                foreach (BgvCheck::REQUIRED_CATEGORIES as $category) {
+                    $bgvCase->checks()->firstOrCreate(
+                        ['category' => $category],
+                        ['status' => 'pending', 'is_mandatory' => true]
+                    );
+                }
+
+                $approval = HiringApproval::on('tenant')
+                    ->where('company_id', $submission->company_id)
+                    ->findOrFail($submission->hiring_approval_id);
+                $submissionEventKey = 'submission:'.$submission->id.':'.$submission->submitted_at?->format('U.u');
+                $notificationMetadata = [
+                    'candidate_name' => $context['application']->full_name,
+                    'application_code' => $context['application']->application_code,
+                    'bgv_case_id' => $bgvCase->id,
+                    'submitted_at' => $submission->submitted_at?->toIso8601String(),
+                    'portal_url' => url("/company/hiring-process/bgv/{$bgvCase->id}?company_id={$submission->company_id}"),
+                ];
+
+                $this->queueBgvNotification(
+                    $context['company'],
+                    $context['application'],
+                    $approval,
+                    'candidate_submission_confirmation',
+                    $submissionEventKey,
+                    $notificationMetadata
+                );
+                $this->queueBgvNotification(
+                    $context['company'],
+                    $context['application'],
+                    $approval,
+                    'bgv_submission_notification',
+                    $submissionEventKey,
+                    $notificationMetadata
+                );
+
+                if (Schema::connection('tenant')->hasTable('interview_round_history')) {
+                    InterviewRoundHistory::on('tenant')->create([
+                        'application_id' => $context['application']->id,
+                        'interview_schedule_id' => null,
+                        'company_id' => $submission->company_id,
+                        'branch_id' => $submission->branch_id,
+                        'action' => 'candidate_documents_received',
+                        'old_stage' => $context['application']->current_stage,
+                        'new_stage' => $context['application']->current_stage,
+                        'old_value' => [
+                            'document_status' => $previousSubmissionStatus,
+                            'bgv_status' => $previousBgvStatus,
+                        ],
+                        'new_value' => [
+                            'document_status' => 'received',
+                            'bgv_status' => $bgvCase->status,
+                            'submission_id' => $submission->id,
+                            'bgv_case_id' => $bgvCase->id,
+                        ],
+                        'remarks' => 'Candidate submitted all required onboarding documents.',
+                        'performed_by' => null,
+                        'created_at' => $submittedAt,
+                    ]);
+                }
+
+                return $submission->refresh()->load('documents');
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== [] && ! Storage::disk('local')->delete($storedPaths)) {
+                throw new RuntimeException(
+                    'Candidate document submission failed and temporary files could not be removed.',
+                    0,
+                    $exception
+                );
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array{submission: CandidateLoiSubmission, document: CandidateLoiDocument}
+     */
+    public function reviewCandidateIdentityDocument(
+        Company $company,
+        int $applicationId,
+        int $submissionId,
+        string $status,
+        string $remarks,
+        bool $carefullyReviewed,
+        User $user
+    ): array {
+        $company->makeCurrent();
+        $this->assertCandidateLoiDocumentReviewer($user);
+
+        $application = JobApplication::on('tenant')
+            ->where('company_id', $company->id)
+            ->findOrFail($applicationId);
+        $this->interviewScheduleService->assertBranchAccess($company, (int) $application->branch_id, $user->id);
+
+        return DB::connection('tenant')->transaction(function () use (
+            $company,
+            $application,
+            $submissionId,
+            $status,
+            $remarks,
+            $carefullyReviewed,
+            $user
+        ): array {
+            $submission = CandidateLoiSubmission::on('tenant')
+                ->where('application_id', $application->id)
+                ->where('company_id', $company->id)
+                ->whereNotNull('submitted_at')
+                ->lockForUpdate()
+                ->findOrFail($submissionId);
+
+            if ($submission->identity_verification_method !== 'manual_document_review') {
+                abort(409, 'Manual identity review is not available for this verification method.');
+            }
+
+            if (
+                $submission->identity_verification_status !== 'pending'
+                || $submission->identity_verified_name !== null
+                || $submission->identity_verification_provider !== null
+                || $submission->identity_verification_reference !== null
+            ) {
+                abort(409, 'Identity verification has already been reviewed.');
+            }
+
+            $document = CandidateLoiDocument::on('tenant')
+                ->where('candidate_loi_submission_id', $submission->id)
+                ->where('document_type', 'identity_verification')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $document->verification_status !== 'pending'
+                || $document->reviewed_by !== null
+                || $document->reviewed_at !== null
+                || ! Storage::disk('local')->exists($document->file_path)
+            ) {
+                abort(409, 'The identity document is unavailable for review.');
+            }
+
+            if (! $carefullyReviewed) {
+                throw ValidationException::withMessages([
+                    'carefully_reviewed' => ['Confirm that you carefully reviewed the Aadhaar document and its details.'],
+                ]);
+            }
+
+            $reviewedAt = now();
+            $document->update([
+                'verification_status' => $status,
+                'carefully_reviewed' => true,
+                'verified_by' => $status === 'verified' ? $user->id : null,
+                'verified_at' => $status === 'verified' ? $reviewedAt : null,
+                'verification_remarks' => $remarks,
+                'reviewed_by' => $user->id,
+                'reviewed_at' => $reviewedAt,
             ]);
+
+            $submission->update([
+                'identity_verification_status' => $status,
+                'identity_verified_at' => $status === 'verified' ? $reviewedAt : null,
+            ]);
+
+            return [
+                'submission' => $submission->refresh(),
+                'document' => $document->fresh(),
+            ];
+        });
+    }
+
+    /**
+     * @return array{path: string, name: string, mime_type: string}
+     */
+    public function candidateLoiDocumentPath(
+        Company $company,
+        int $applicationId,
+        int $submissionId,
+        int $documentId,
+        User $user
+    ): array {
+        $company->makeCurrent();
+        $this->assertCandidateLoiDocumentReviewer($user);
+
+        $application = JobApplication::on('tenant')
+            ->where('company_id', $company->id)
+            ->findOrFail($applicationId);
+        $this->interviewScheduleService->assertBranchAccess($company, (int) $application->branch_id, $user->id);
+
+        $submission = CandidateLoiSubmission::on('tenant')
+            ->where('application_id', $application->id)
+            ->where('company_id', $company->id)
+            ->whereNotNull('submitted_at')
+            ->findOrFail($submissionId);
+        $document = CandidateLoiDocument::on('tenant')
+            ->where('candidate_loi_submission_id', $submission->id)
+            ->findOrFail($documentId);
+
+        if (! Storage::disk('local')->exists($document->file_path)) {
+            abort(404, 'Candidate document file not found.');
         }
 
-        $application = $context['application'];
-        $relativeDirectory = "candidate-onboarding/{$context['company']->id}/{$application->id}";
-        $extension = strtolower($file->getClientOriginalExtension());
-        $fileName = Str::uuid().'.'.$extension;
-        $filePath = $file->storeAs($relativeDirectory, $fileName, 'local');
-        if ($filePath === false) {
-            throw new RuntimeException('Candidate document could not be stored securely.');
-        }
-
-        return JobApplicationDocument::on('tenant')->create([
-            'job_application_id' => $application->id,
-            'document_type' => Str::slug($documentLabel),
-            'original_name' => $file->getClientOriginalName(),
-            'file_path' => $filePath,
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'source_system' => 'candidate-onboarding',
-            'verification_status' => 'pending',
-        ]);
+        return [
+            'path' => Storage::disk('local')->path($document->file_path),
+            'name' => basename($document->file_path),
+            'mime_type' => $document->mime_type,
+        ];
     }
 
     public function verifyCandidateDocument(
@@ -1092,6 +1697,13 @@ class HiringWorkflowService
         return $document->fresh();
     }
 
+    private function assertCandidateLoiDocumentReviewer(User $user): void
+    {
+        if (! in_array($user->user_type, ['Admin', 'Sub Admin', 'Super Admin'], true)) {
+            abort(403);
+        }
+    }
+
     public function candidateDocumentPath(Company $company, int $documentId, User $user): array
     {
         $company->makeCurrent();
@@ -1133,17 +1745,24 @@ class HiringWorkflowService
             ->findOrFail($applicationId);
         $this->interviewScheduleService->assertBranchAccess($company, (int) $application->branch_id, $user->id);
         $report = $this->buildEvaluationReport($company, $application);
+        $candidate = $report['candidate'];
+        $candidate['employment_type'] = $this->candidateOfferLetterService->employmentTypeForApplication($application);
 
         return [
-            'candidate' => $report['candidate'],
+            'candidate' => $candidate,
             'management_remarks' => $report['management']['remarks'] ?? null,
             'approvals' => $application->hiringApprovals->map(fn (HiringApproval $approval): array => [
                 'id' => $approval->id,
                 'status' => $approval->status,
+                'employment_type' => $candidate['employment_type'],
                 'proposed_ctc' => $approval->proposed_ctc,
                 'proposed_joining_date' => $approval->proposed_joining_date?->format('Y-m-d'),
                 'approved_ctc' => $approval->approved_ctc,
                 'approved_joining_date' => $approval->approved_joining_date?->format('Y-m-d'),
+                'stipend_amount' => $approval->stipend_amount,
+                'stipend_period' => $approval->stipend_period,
+                'internship_duration' => $approval->internship_duration,
+                'reporting_manager' => $approval->reporting_manager,
                 'compensation_details' => $approval->compensation_details,
                 'work_location' => $approval->work_location,
                 'management_remarks' => $approval->management_remarks,
@@ -1291,6 +1910,7 @@ class HiringWorkflowService
                 ? match ($evaluationRound?->status) {
                     'pass' => 'pass',
                     'on_hold' => 'on_hold',
+                    'awaited' => 'awaited',
                     'fail' => 'reject',
                     default => null,
                 }
@@ -1379,9 +1999,9 @@ class HiringWorkflowService
         }
 
         $management = $this->evaluationRound($application, 'final', 'management');
-        if (! in_array($management['decision'], ['pass', 'on_hold'], true)) {
+        if (! in_array($management['decision'], ['pass', 'on_hold', 'awaited'], true)) {
             throw ValidationException::withMessages([
-                'application_id' => ['LOI permission is available only after Management Round 3 is passed or on hold.'],
+                'application_id' => ['LOI permission is available only after Management Round 3 is passed, on hold, or awaited.'],
             ]);
         }
 
@@ -1404,7 +2024,7 @@ class HiringWorkflowService
             : [];
 
         return [
-            'required_documents' => $this->requiredOnboardingDocuments($documents),
+            'required_documents' => $this->requiredOnboardingDocuments($documents, $application),
             'department_instructions' => $department?->loi_onboarding_instructions,
             'submission_deadline_days' => $department?->loi_submission_deadline_days ?: 7,
             'hr_contact_email' => $department?->loi_hr_contact_email ?: $application->company?->email,
@@ -1415,9 +2035,14 @@ class HiringWorkflowService
      * @param  list<string>  $configuredDocuments
      * @return list<string>
      */
-    private function requiredOnboardingDocuments(array $configuredDocuments): array
+    private function requiredOnboardingDocuments(array $configuredDocuments, JobApplication $application): array
     {
-        return collect([...self::DEFAULT_DOCUMENTS, ...$configuredDocuments])
+        $requiredDocuments = [...self::DEFAULT_DOCUMENTS, ...$configuredDocuments];
+        if ((float) ($application->total_experience_years ?? 0) > 0) {
+            $requiredDocuments[] = 'Previous employer offer letter';
+        }
+
+        return collect($requiredDocuments)
             ->filter(fn ($label): bool => is_string($label) && trim($label) !== '')
             ->map(fn (string $label): string => trim($label))
             ->unique(fn (string $label): string => Str::lower($label))
@@ -1467,6 +2092,135 @@ class HiringWorkflowService
             ->all();
 
         return $recipients !== [] ? $recipients : $this->resolveCompanyAdminRecipients($company);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveSeniorHrRecipients(Company $company, JobApplication $application): array
+    {
+        $seniorRecipients = $company->users()
+            ->where('users.status', 'active')
+            ->wherePivot('status', 'active')
+            ->where(function ($query): void {
+                $query->where('users.email', 'like', '%senior%')
+                    ->orWhere('users.name', 'like', '%senior%')
+                    ->orWhere('company_user_access.role', 'like', '%senior%');
+            })
+            ->pluck('users.email')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        return $seniorRecipients !== [] ? $seniorRecipients : $this->resolveHrRecipients($company, $application);
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    public function queueBgvNotification(
+        Company $company,
+        JobApplication $application,
+        ?HiringApproval $approval,
+        string $eventType,
+        string $eventKey,
+        array $context
+    ): void {
+        $company->makeCurrent();
+
+        $recipients = match ($eventType) {
+            'candidate_submission_confirmation', 'additional_document_request', 'bgv_rejected_outcome' => [
+                $application->email,
+            ],
+            'bgv_submission_notification', 'bgv_on_hold_notification' => $this->resolveHrRecipients(
+                $company,
+                $application
+            ),
+            'bgv_approved_notification', 'bgv_rejected_notification' => array_values(array_unique([
+                ...$this->resolveHrRecipients($company, $application),
+                ...$this->resolveCompanyAdminRecipients($company),
+            ])),
+            'bgv_senior_hr_permission' => $this->resolveSeniorHrRecipients(
+                $company,
+                $application
+            ),
+            default => throw new \InvalidArgumentException("Unsupported BGV email event [{$eventType}]."),
+        };
+
+        $recipients = array_values(array_filter($recipients));
+        if ($recipients === []) {
+            throw ValidationException::withMessages([
+                'email' => ['No eligible candidate or HR recipient is configured for this BGV notification.'],
+            ]);
+        }
+
+        $this->queueWorkflowEmails(
+            $company,
+            $application,
+            $approval,
+            $eventType,
+            $eventKey,
+            $recipients,
+            $context
+        );
+    }
+
+    public function queueCandidateEmploymentFormInvitation(
+        Company $company,
+        JobApplication $application,
+        Candidate $candidate,
+        Employee $employee,
+        string $token
+    ): void {
+        $company->makeCurrent();
+
+        $formUrl = URL::temporarySignedRoute(
+            'candidate-employment-form.show',
+            $employee->employment_form_token_expires_at,
+            [
+                'company' => $company->id,
+                'employee' => $employee->id,
+                'token' => $token,
+            ]
+        );
+
+        $this->queueWorkflowEmails(
+            $company,
+            $application,
+            null,
+            'candidate_employment_form_invitation',
+            'candidate:'.$candidate->id,
+            [$candidate->email],
+            [
+                'candidate_name' => $candidate->candidate_name,
+                'form_url_encrypted' => Crypt::encryptString($formUrl),
+                'form_expires_at' => $employee->employment_form_token_expires_at->toIso8601String(),
+            ]
+        );
+    }
+
+    public function queueCandidateEmploymentFormSubmittedNotification(
+        Company $company,
+        JobApplication $application,
+        Candidate $candidate
+    ): void {
+        $company->makeCurrent();
+
+        $recipients = array_values(array_unique([
+            $candidate->email,
+            ...$this->resolveSeniorHrRecipients($company, $application),
+        ]));
+
+        $this->queueWorkflowEmails(
+            $company,
+            $application,
+            null,
+            'candidate_employment_form_submitted',
+            'candidate:'.$candidate->id.':submitted',
+            $recipients,
+            ['candidate_name' => $candidate->candidate_name]
+        );
     }
 
     /**

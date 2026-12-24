@@ -419,6 +419,23 @@
     transition: 0.2s ease;
 }
 
+.maxus-employee-login-link {
+    display: block;
+    margin: 18px auto 0;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: #1267e8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.maxus-employee-login-link:hover {
+    color: #0d54c2;
+    text-decoration: underline;
+}
+
 
 .maxus-login-button:hover {
     background: #28247e;

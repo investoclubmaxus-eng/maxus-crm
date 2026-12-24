@@ -21,7 +21,7 @@ class CandidateLoiAndDocumentRequestMail extends Mailable
         public ?string $uploadUrl = null,
         public array $requiredDocuments = [],
         public ?string $departmentInstructions = null,
-        public int $submissionDeadlineDays = 7,
+        public int $submissionDeadlineHours = HiringApproval::CANDIDATE_LOI_UPLOAD_EXPIRY_HOURS,
         public ?string $hrContactEmail = null,
         public ?string $companyLogoUrl = null
     ) {
@@ -49,7 +49,7 @@ class CandidateLoiAndDocumentRequestMail extends Mailable
                     'uploadUrl' => $this->uploadUrl,
                     'requiredDocuments' => $this->requiredDocuments,
                     'departmentInstructions' => $this->departmentInstructions,
-                    'submissionDeadlineDays' => $this->submissionDeadlineDays,
+                    'submissionDeadlineHours' => $this->submissionDeadlineHours,
                     'hrContactEmail' => $this->hrContactEmail,
                 ])->render(),
             ]

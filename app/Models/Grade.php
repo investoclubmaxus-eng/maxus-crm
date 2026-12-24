@@ -5,8 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 class Grade extends Model
@@ -61,23 +59,5 @@ class Grade extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');
-    }
-
-    public function gradeDesignations(): HasMany
-    {
-        return $this->hasMany(GradeDesignation::class, 'grade_id');
-    }
-
-    public function designations(): BelongsToMany
-    {
-        $tenantDb = config('database.connections.tenant.database');
-        $pivotTable = $tenantDb ? "{$tenantDb}.grade_designations" : 'grade_designations';
-
-        return $this->belongsToMany(
-            Designation::class,
-            $pivotTable,
-            'grade_id',
-            'designation_id'
-        )->withTimestamps();
     }
 }
