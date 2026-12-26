@@ -42,4 +42,10 @@ return [
         'timeout_seconds' => env('OCR_TIMEOUT_SECONDS', 45),
     ],
 
+    'ocr_space' => [
+        'api_key' => env('OCR_SPACE_API_KEY'),
+        'endpoint' => env('OCR_SPACE_ENDPOINT', 'https://api.ocr.space/parse/image'),
+        'timeout_seconds' => env('OCR_TIMEOUT_SECONDS', 45),
+    ],
+
 ];

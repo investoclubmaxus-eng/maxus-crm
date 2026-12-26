@@ -161,7 +161,7 @@ class TesseractOcrTextParser
             }
 
             if (
-                preg_match('/^\s*name\s*[:：-]?\s*$/iu', $line['text']) === 1
+                preg_match('/(?:^|\/)\s*name\s*[:：-]?\s*$/iu', $line['text']) === 1
                 && isset($lines[$index + 1])
             ) {
                 $name = $this->cleanName($lines[$index + 1]['text'], true);
@@ -183,9 +183,16 @@ class TesseractOcrTextParser
         }
 
         $markerIndex = count($lines);
+        $hasDateMarker = false;
         foreach ($lines as $index => $line) {
-            if (preg_match('/\b(?:father(?:\'s)? name|dob|date of birth|year of birth|male|female)\b/iu', $line['text']) === 1) {
+            if (preg_match('/\b(?:father(?:\'?s)?\s+name|dob|date of birth|year of birth|male|female|permanent\s+account\s+number)\b/iu', $line['text']) === 1) {
                 $markerIndex = $index;
+                break;
+            }
+
+            if (preg_match('/\b\d{2}[\/\-]\d{2}[\/\-]\d{4}\b/', $line['text']) === 1) {
+                $markerIndex = $index;
+                $hasDateMarker = true;
                 break;
             }
         }
@@ -201,7 +208,16 @@ class TesseractOcrTextParser
             }
         }
 
-        return count($candidates) === 1 ? array_values($candidates)[0] : null;
+        if (count($candidates) === 1) {
+            return array_values($candidates)[0];
+        }
+
+        // Older PAN cards list cardholder name followed by father's name before DOB without labels.
+        if ($hasDateMarker && count($candidates) === 2) {
+            return array_values($candidates)[0];
+        }
+
+        return null;
     }
 
     private function cleanName(string $value, bool $allowSingleWord): ?string
@@ -220,14 +236,16 @@ class TesseractOcrTextParser
         }
 
         $stopWords = [
-            'aadhaar', 'aadhar', 'authority', 'birth', 'date', 'dob', 'enrolment',
-            'enrollment', 'female', 'government', 'india', 'male', 'of', 'uidai',
-            'unique', 'year',
+            'aadhaar', 'aadhar', 'account', 'authority', 'birth', 'card', 'date',
+            'department', 'dob', 'enrolment', 'enrollment', 'father', 'fathers',
+            'female', 'government', 'govt', 'identification', 'income', 'india',
+            'male', 'mera', 'meri', 'name', 'number', 'of', 'pehchan', 'permanent',
+            'republic', 'signature', 'tax', 'uidai', 'unique', 'vid', 'year',
         ];
 
         foreach ($words as $word) {
             if (
-                preg_match('/^\p{L}[\p{L}\p{M}.\'-]*$/uD', $word) !== 1
+                preg_match('/^\p{Latin}[\p{Latin}\p{M}.\'-]*$/uD', $word) !== 1
                 || in_array(mb_strtolower(trim($word, '.')), $stopWords, true)
             ) {
                 return null;
